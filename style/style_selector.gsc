@@ -4,7 +4,7 @@
 #include maps\mp\_utility;
 #include common_scripts\utility;
 #include maps\mp\gametypes_zm\_hud_util;
-#include scripts\zm\style_shaders_menu;
+#include scripts\zm\style\style_shaders_menu;
 
 
 init()
@@ -1724,7 +1724,7 @@ update_selector_visuals(menu)
         shader_to_use = "white";
         if (isDefined(menu.user) && isDefined(menu.user.selection_shader_index) && menu.user.selection_shader_index >= 0)
         {
-            shader_to_use = scripts\zm\style_shaders_menu::get_selector_shader_by_index(menu.user.selection_shader_index);
+            shader_to_use = scripts\zm\style\style_shaders_menu::get_selector_shader_by_index(menu.user.selection_shader_index);
         }
         
         if (menu.selector_style_index == 12) 
@@ -1957,7 +1957,7 @@ update_selector_visuals(menu)
                 selector_shader = "white";
                 if (isDefined(menu.user) && isDefined(menu.user.selection_shader_index) && menu.user.selection_shader_index >= 0)
                 {
-                    selector_shader = scripts\zm\style_shaders_menu::get_selector_shader_by_index(menu.user.selection_shader_index);
+                    selector_shader = scripts\zm\style\style_shaders_menu::get_selector_shader_by_index(menu.user.selection_shader_index);
                 }
                 menu.selection_bar setShader(selector_shader, menu.width - 20, menu.item_height);
                 menu.selection_bar.x = menu.background.x + 10;
@@ -2131,105 +2131,9 @@ get_selector_style_name(style_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
-    if (lang_index == 0) 
-    {
-        switch(style_index)
-        {
-            
-            case 0: return "Estándar";
-            case 1: return "Degradado";
-            case 2: return "Pulsante";
-            case 3: return "Pulso Color";
-            case 4: return "Pulso Tamaño";
-            case 5: return "Parpadeo";
-            
-            
-            case 6: return "Flechas";
-            case 7: return "Flechas Dobles";
-            case 8: return "Triple Flecha";
-            case 9: return "Flechas Bailando";
-            case 10: return "Flechas Parpadeantes";
-            case 11: return "Flechas Arcoíris";
-            case 12: return "Barra con Flechas";
-            
-            
-            case 13: return "Bordes";
-            case 14: return "Bordes Pulsantes";
-            case 15: return "Borde Ondulado";
-            case 16: return "Borde Esquinas";
-            case 17: return "Borde Brillante";
-            
-            
-            case 18: return "Puntos";
-
-            
-            case 19: return "Barra Izquierda";
-            case 20: return "Barra Derecha";
-            case 21: return "Barras Dobles";
-            case 22: return "Corchetes [ ]";
-            case 23: return "Llaves { }";
-            case 24: return "Ángulos < >";
-            case 25: return "Subrayado";
-            case 26: return "Sobrelínea";
-            case 27: return "Resaltado Completo";
-            case 28: return "Punto Izquierdo";
-            case 29: return "Punto Derecho";
-            case 30: return "Puntos Dobles";
-            case 31: return "Esquinas";
-            case 32: return "Línea Minimalista";
-            default: return "Bordes Pulsantes";
-        }
-    }
-    else 
-    {
-        switch(style_index)
-        {
-            
-            case 0: return "Standard";
-            case 1: return "Gradient";
-            case 2: return "Pulse";
-            case 3: return "Color Pulse";
-            case 4: return "Size Pulse";
-            case 5: return "Blink";
-            
-            
-            case 6: return "Arrows";
-            case 7: return "Double Arrows";
-            case 8: return "Triple Arrows";
-            case 9: return "Dancing Arrows";
-            case 10: return "Blinking Arrows";
-            case 11: return "Rainbow Arrows";
-            case 12: return "Arrow Bar";
-            
-            
-            case 13: return "Border";
-            case 14: return "Border Pulse";
-            case 15: return "Wave Border";
-            case 16: return "Corner Border";
-            case 17: return "Glow Border";
-            
-            
-            case 18: return "Dots";
-
-            
-            case 19: return "Left Bar";
-            case 20: return "Right Bar";
-            case 21: return "Dual Bars";
-            case 22: return "Brackets [ ]";
-            case 23: return "Braces { }";
-            case 24: return "Angles < >";
-            case 25: return "Underline";
-            case 26: return "Overline";
-            case 27: return "Full Highlight";
-            case 28: return "Left Dot";
-            case 29: return "Right Dot";
-            case 30: return "Dual Dots";
-            case 31: return "Corner Brackets";
-            case 32: return "Minimalist Line";
-            default: return "Border Pulse";
-        }
-    }
+    if (style_index >= 0 && style_index <= 32)
+        return scripts\zm\lang\lang::tr_lang("st_sel_" + style_index, lang_index);
+    return scripts\zm\lang\lang::tr_lang("st_sel_14", lang_index);
 }
 
 apply_modern_left_bar_selector(menu)

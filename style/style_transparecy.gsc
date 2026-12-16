@@ -94,10 +94,7 @@ get_transparency_name(transparency_index, lang_index)
     
     transparency_value = int(level.transparency_levels[transparency_index]);
     
-    if (lang_index == 0) 
-        return "Transparencia: " + transparency_value + "%%";
-    else 
-        return "Transparency: " + transparency_value + "%%";
+    return scripts\zm\lang\lang::tr_lang("mo_m103", lang_index) + transparency_value + "%%";
 }
 
 

@@ -32,27 +32,9 @@ get_font_position_name(position_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
-    if (lang_index == 0) 
-    {
-        switch(position_index)
-        {
-            case 0: return "Izquierda";
-            case 1: return "Centro";
-            case 2: return "Derecha";
-            default: return "Desconocido";
-        }
-    }
-    else 
-    {
-        switch(position_index)
-        {
-            case 0: return "Left";
-            case 1: return "Center";
-            case 2: return "Right";
-            default: return "Unknown";
-        }
-    }
+    if (position_index >= 0 && position_index <= 2)
+        return scripts\zm\lang\lang::tr_lang("st_pos_" + position_index, lang_index);
+    return scripts\zm\lang\lang::tr_lang("st_unknown", lang_index);
 }
 
 
@@ -235,10 +217,7 @@ cycle_font_position(menu)
                     
                     if (self.menu_current.items[i].func == ::cycle_font_position)
                     {
-                        if (self.langLEN == 0) 
-                            self.menu_current.items[i].item setTextUnlimited("Posición Texto: " + position_name);
-                        else 
-                            self.menu_current.items[i].item setTextUnlimited("Text Position: " + position_name);
+                        self.menu_current.items[i].item setTextUnlimited(scripts\zm\lang\lang::tr1("style_text_position", position_name, self));
                         break;
                     }
                 }

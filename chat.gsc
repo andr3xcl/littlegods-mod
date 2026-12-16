@@ -96,6 +96,107 @@ onplayerSay()
                 player thread open_menu_allow_chat();
                 break;
 
+            case "help":
+                player iPrintln("^5Cmds: ^7.fov <65-120> | .third | .shield | .god | .ammo | .noclip | .notarget | .tp | .round <n> | .points <n> | .killall | .bot");
+                break;
+
+            case "fov":
+                if (isDefined(args[1]))
+                {
+                    fv = int(args[1]);
+                    if (fv < 65) fv = 65;
+                    if (fv > 120) fv = 120;
+                    player scripts\zm\funciones\funciones_player::apply_player_fov(fv);
+                    player iPrintln("^2FOV: ^5" + fv);
+                }
+                break;
+
+            case "third":
+                player thread scripts\zm\funciones\funciones_player::ThirdPerson();
+                break;
+
+            case "shield":
+                player thread scripts\zm\funciones\funciones_player::repair_riot_shield();
+                break;
+
+            case "god":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                {
+                    if (!isDefined(player.godmode_enabled)) player.godmode_enabled = false;
+                    player.godmode_enabled = !player.godmode_enabled;
+                    if (player.godmode_enabled) { player enableInvulnerability(); player iPrintln("^2God Mode ON"); }
+                    else                        { player disableInvulnerability(); player iPrintln("^1God Mode OFF"); }
+                }
+                break;
+
+            case "ammo":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                {
+                    w = player getCurrentWeapon();
+                    if (isDefined(w) && w != "" && w != "none")
+                    {
+                        player giveMaxAmmo(w);
+                        player setWeaponAmmoClip(w, weaponClipSize(w));
+                        player iPrintln("^2Ammo refilled");
+                    }
+                }
+                break;
+
+            case "noclip":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                    player thread scripts\zm\funciones\funciones_player::toggle_free_camera();
+                break;
+
+            case "notarget":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                    player thread scripts\zm\funciones\funciones_player::toggle_notarget();
+                break;
+
+            case "tp":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                {
+                    st = player getEye();
+                    fw = anglesToForward(player getPlayerAngles());
+                    tr = bulletTrace(st, st + (fw[0] * 2500, fw[1] * 2500, fw[2] * 2500), false, player);
+                    player setOrigin(tr["position"] + (0, 0, 12));
+                }
+                break;
+
+            case "round":
+                if ((player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked)) && isDefined(args[1]))
+                {
+                    r = int(args[1]);
+                    if (r >= 1 && r <= 255)
+                    {
+                        level.round_number = r - 1;
+                        player thread scripts\zm\funciones\funciones_zombies::kill_all_zombies();
+                        player iPrintln("^2Round -> ^5" + r);
+                    }
+                }
+                break;
+
+            case "points":
+                if ((player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked)) && isDefined(args[1]))
+                {
+                    pts = int(args[1]);
+                    if (pts > 0 && pts <= 1000000)
+                    {
+                        player.score += pts;
+                        player iPrintln("^2+" + pts + " points");
+                    }
+                }
+                break;
+
+            case "killall":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                    player thread scripts\zm\funciones\funciones_zombies::kill_all_zombies();
+                break;
+
+            case "bot":
+                if (player isHost() || (isDefined(player.developer_unlocked) && player.developer_unlocked))
+                    player thread scripts\zm\funciones\funciones_bots::spawn_bot_action(false);
+                break;
+
             }
         }
         wait 0.25;

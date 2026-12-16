@@ -586,24 +586,71 @@ GiveRandomWeapon()
     self endon("disconnect");
     
     currentWeapon = self GetCurrentWeapon();
-    randomWeaponName = undefined;
-    
-    // Get mystery box weapon pool from current map's chest_weapons
-    if (isDefined(level.chest_weapons) && level.chest_weapons.size > 0)
+    pool = [];
+
+    // 1. Prioridad: level.box (lista del servidor / mapa)
+    if (isDefined(level.box) && level.box.size > 0)
+    {
+        keys = getArrayKeys(level.box);
+        if (isDefined(keys) && keys.size > 0)
+        {
+            foreach (k in keys)
+            {
+                w = isString(k) ? k : level.box[k];
+                if (isDefined(w) && isString(w) && w != "" && w != currentWeapon)
+                    pool[pool.size] = w;
+            }
+        }
+        else
+        {
+            foreach (w in level.box)
+            {
+                if (isDefined(w) && isString(w) && w != "" && w != currentWeapon)
+                    pool[pool.size] = w;
+            }
+        }
+    }
+
+    // 2. Fallback: pool de caja del mapa en level.zombie_weapons (is_in_box)
+    if (pool.size == 0 && isDefined(level.zombie_weapons) && level.zombie_weapons.size > 0)
+    {
+        keys = getArrayKeys(level.zombie_weapons);
+        foreach (w in keys)
+        {
+            w_data = level.zombie_weapons[w];
+            if (isDefined(w_data) && isDefined(w_data.is_in_box) && w_data.is_in_box && w != currentWeapon)
+                pool[pool.size] = w;
+        }
+    }
+
+    // 3. Fallback: level.chest_weapons
+    if (pool.size == 0 && isDefined(level.chest_weapons) && level.chest_weapons.size > 0)
     {
         keys = getArrayKeys(level.chest_weapons);
         if (isDefined(keys) && keys.size > 0)
         {
-            randomWeaponName = keys[randomInt(keys.size)];
+            foreach (w in keys)
+            {
+                if (isDefined(w) && w != "" && w != currentWeapon)
+                    pool[pool.size] = w;
+            }
         }
     }
-    
-    // Fallback to level.weaponList if chest_weapons is empty
-    if (!isDefined(randomWeaponName) && isDefined(level.weaponList) && level.weaponList.size > 0)
+
+    // 4. Ultimo fallback: level.weaponList
+    if (pool.size == 0 && isDefined(level.weaponList) && level.weaponList.size > 0)
     {
-        randomWeaponName = level.weaponList[randomInt(level.weaponList.size)];
+        foreach (w in level.weaponList)
+        {
+            if (isDefined(w) && w != "" && w != currentWeapon)
+                pool[pool.size] = w;
+        }
     }
-    
+
+    if (pool.size == 0)
+        return;
+
+    randomWeaponName = pool[randomInt(pool.size)];
     if (!isDefined(randomWeaponName) || randomWeaponName == "")
         return;
 
@@ -631,10 +678,7 @@ apply_weapon_camo(camo_index)
         isSubStr(current_weapon, "knife") || 
         isSubStr(current_weapon, "grenade"))
     {
-        if (self.langLEN == 0)
-            self iPrintLnBold("^1No se puede aplicar camuflaje a esta arma");
-        else
-            self iPrintLnBold("^1Cannot apply camo to this weapon");
+        self iPrintLnBold(scripts\zm\lang\lang::tr("wpn_camo_blocked", self));
         return;
     }
     
@@ -656,10 +700,7 @@ apply_weapon_camo(camo_index)
     self SwitchToWeapon(current_weapon);
     
     // Success message
-    if (self.langLEN == 0)
-        self iPrintLnBold("^2Camuflaje aplicado");
-    else
-        self iPrintLnBold("^2Camo applied");
+    self iPrintLnBold(scripts\zm\lang\lang::tr("wpn_camo_applied", self));
 }
 
 

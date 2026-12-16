@@ -412,27 +412,9 @@ get_edge_animation_style_name(style_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-
-    if (lang_index == 0) 
-    {
-        switch(style_index)
-        {
-            case 0: return "Ninguna";
-            case 1: return "Arcoíris";
-            case 2: return "Pulso";
-            default: return "Ninguna";
-        }
-    }
-    else 
-    {
-        switch(style_index)
-        {
-            case 0: return "None";
-            case 1: return "Rainbow";
-            case 2: return "Pulse";
-            default: return "None";
-        }
-    }
+    if (style_index >= 0 && style_index <= 2)
+        return scripts\zm\lang\lang::tr_lang("st_edge_" + style_index, lang_index);
+    return scripts\zm\lang\lang::tr_lang("st_edge_0", lang_index);
 }
 
 

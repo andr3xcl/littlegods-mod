@@ -97,108 +97,41 @@ get_background_shader_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-    
     if (!isDefined(shader_index) || shader_index < 0 || shader_index >= level.background_shaders.size)
-        return (lang_index == 0) ? "Shader Desconocido" : "Unknown Shader";
-    
-    if (lang_index == 0) 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Gradiente Central";
-            case 1: return "Gradiente Superior";
-            case 2: return "Gradiente Inferior";
-            case 3: return "Gradiente Fade In";
-            case 4: return "Overlay Baja Vida";
-            case 5: return "Post-efecto";
-            default: return "Shader " + shader_index;
-        }
-    }
-    else 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Center Gradient";
-            case 1: return "Top Gradient";
-            case 2: return "Bottom Gradient";
-            case 3: return "Fade In Gradient";
-            case 4: return "Low Health Overlay";
-            case 5: return "Post-effect";
-            default: return "Shader " + shader_index;
-        }
-    }
+        return scripts\zm\lang\lang::tr_lang("st_sh_unknown", lang_index);
+    if (shader_index >= 0 && shader_index <= 5)
+        return scripts\zm\lang\lang::tr_lang("st_bgsh_" + shader_index, lang_index);
+    return "Shader " + shader_index;
 }
 
 get_header_shader_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-    
     if (!isDefined(shader_index) || shader_index < 0 || shader_index >= level.header_shaders.size)
-        return (lang_index == 0) ? "Shader Desconocido" : "Unknown Shader";
-    
-    if (lang_index == 0) 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Tablero Ajedrez";
-            case 1: return "Logo Principal";
-            case 2: return "Post-efecto";
-            default: return "Shader " + shader_index;
-        }
-    }
-    else 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Checkerboard";
-            case 1: return "Main Logo";
-            case 2: return "Post-effect";
-            default: return "Shader " + shader_index;
-        }
-    }
+        return scripts\zm\lang\lang::tr_lang("st_sh_unknown", lang_index);
+    if (shader_index >= 0 && shader_index <= 2)
+        return scripts\zm\lang\lang::tr_lang("st_hdsh_" + shader_index, lang_index);
+    return "Shader " + shader_index;
 }
 
 get_selector_shader_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-    
     if (!isDefined(shader_index) || shader_index < 0 || shader_index >= level.selector_shaders.size)
-        return (lang_index == 0) ? "Shader Desconocido" : "Unknown Shader";
-    
-    if (lang_index == 0) 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Post-efecto";
-            default: return "Shader " + shader_index;
-        }
-    }
-    else 
-    {
-        switch(shader_index)
-        {
-            case 0: return "Post-effect";
-            default: return "Shader " + shader_index;
-        }
-    }
+        return scripts\zm\lang\lang::tr_lang("st_sh_unknown", lang_index);
+    if (shader_index == 0)
+        return scripts\zm\lang\lang::tr_lang("st_slsh_0", lang_index);
+    return "Shader " + shader_index;
 }
-
-
-
-
 
 get_background_shader_display_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
     if (!isDefined(shader_index) || shader_index == -1)
-    {
-        return (lang_index == 0) ? "Ninguno" : "None";
-    }
-    
+        return scripts\zm\lang\lang::tr_lang("st_none", lang_index);
     return get_background_shader_name(shader_index, lang_index);
 }
 
@@ -206,12 +139,8 @@ get_header_shader_display_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
     if (!isDefined(shader_index) || shader_index == -1)
-    {
-        return (lang_index == 0) ? "Ninguno" : "None";
-    }
-    
+        return scripts\zm\lang\lang::tr_lang("st_none", lang_index);
     return get_header_shader_name(shader_index, lang_index);
 }
 
@@ -219,12 +148,8 @@ get_selector_shader_display_name(shader_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
     if (!isDefined(shader_index) || shader_index == -1)
-    {
-        return (lang_index == 0) ? "Ninguno" : "None";
-    }
-    
+        return scripts\zm\lang\lang::tr_lang("st_none", lang_index);
     return get_selector_shader_name(shader_index, lang_index);
 }
 
@@ -298,20 +223,14 @@ cycle_background_shader(player)
     
     if (isDefined(player.edge_animation_style_index) && player.edge_animation_style_index > 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras la animación de borde está activa");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while edge animation is active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_edge", player));
         return;
     }
 
     
     if (has_conflicting_visual_systems_active(player))
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras hay barras de vida o mods legacy activos");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while health bars or legacy mods are active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_visual", player));
         return;
     }
 
@@ -331,20 +250,14 @@ cycle_header_shader(player)
     
     if (isDefined(player.edge_animation_style_index) && player.edge_animation_style_index > 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras la animación de borde está activa");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while edge animation is active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_edge", player));
         return;
     }
 
     
     if (has_conflicting_visual_systems_active(player))
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras hay barras de vida o mods legacy activos");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while health bars or legacy mods are active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_visual", player));
         return;
     }
 
@@ -364,20 +277,14 @@ cycle_selection_shader(player)
     
     if (isDefined(player.edge_animation_style_index) && player.edge_animation_style_index > 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras la animación de borde está activa");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while edge animation is active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_edge", player));
         return;
     }
 
     
     if (has_conflicting_visual_systems_active(player))
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No se puede activar shaders mientras hay barras de vida o mods legacy activos");
-        else
-            player iPrintlnBold("^1Cannot activate shaders while health bars or legacy mods are active");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("shader_blocked_visual", player));
         return;
     }
 
@@ -413,10 +320,6 @@ has_conflicting_visual_systems_active(player)
 {
     
     if (isDefined(player.healthbar_enabled) && player.healthbar_enabled)
-        return true;
-
-    
-    if (isDefined(player.healthbarzombie_enabled) && player.healthbarzombie_enabled)
         return true;
 
     

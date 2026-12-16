@@ -125,77 +125,21 @@ play_menu_close_sound(player)
 
 get_menu_open_sound_name(sound_index, lang_index)
 {
-    if (!isDefined(sound_index))
-        sound_index = 0;
-
-    if (!isDefined(lang_index))
-        lang_index = 0; 
-
-    sound_name = level.menu_open_sounds[sound_index];
-
-    if (lang_index == 0) 
-    {
-        switch(sound_index)
-        {
-            case 0: return "Sin Sonido";
-            case 1: return "Recarga Rápida";
-            case 2: return "Corredera Adelante";
-            case 3: return "Cargador Entrando";
-            case 4: return "Recarga Assault";
-            default: return sound_name;
-        }
-    }
-    else 
-    {
-        switch(sound_index)
-        {
-            case 0: return "No Sound";
-            case 1: return "Quick Reload";
-            case 2: return "Slide Forward";
-            case 3: return "Mag In";
-            case 4: return "Assault Reload";
-            default: return sound_name;
-        }
-    }
+    if (!isDefined(sound_index)) sound_index = 0;
+    if (!isDefined(lang_index)) lang_index = 0;
+    if (sound_index == 0) return scripts\zm\lang\lang::tr_lang("snd_none", lang_index);
+    if (sound_index >= 1 && sound_index <= 4) return scripts\zm\lang\lang::tr_lang("snd_open_" + sound_index, lang_index);
+    return level.menu_open_sounds[sound_index];
 }
 
 
 get_menu_close_sound_name(sound_index, lang_index)
 {
-    if (!isDefined(sound_index))
-        sound_index = 0;
-
-    if (!isDefined(lang_index))
-        lang_index = 0; 
-
-    sound_name = level.menu_close_sounds[sound_index];
-
-    if (lang_index == 0) 
-    {
-        switch(sound_index)
-        {
-            case 0: return "Sin Sonido";
-            case 1: return "Eyección Cargador";
-            case 2: return "Corredera Atrás";
-            case 3: return "Cargador Saliendo";
-            case 4: return "Eyección Assault";
-            case 5: return "Corredera Beretta Atrás";
-            default: return sound_name;
-        }
-    }
-    else 
-    {
-        switch(sound_index)
-        {
-            case 0: return "No Sound";
-            case 1: return "Magazine Eject";
-            case 2: return "Slide Back";
-            case 3: return "Mag Out";
-            case 4: return "Assault Eject";
-            case 5: return "Beretta Slide Back";
-            default: return sound_name;
-        }
-    }
+    if (!isDefined(sound_index)) sound_index = 0;
+    if (!isDefined(lang_index)) lang_index = 0;
+    if (sound_index == 0) return scripts\zm\lang\lang::tr_lang("snd_none", lang_index);
+    if (sound_index >= 1 && sound_index <= 5) return scripts\zm\lang\lang::tr_lang("snd_close_" + sound_index, lang_index);
+    return level.menu_close_sounds[sound_index];
 }
 
 
@@ -213,75 +157,24 @@ change_menu_close_sound(player, new_sound_index)
 
 get_menu_scroll_sound_name(sound_index, lang_index)
 {
-    if (!isDefined(sound_index))
-        sound_index = 0;
-
-    if (!isDefined(lang_index))
-        lang_index = 0; 
-
-    sound_name = level.menu_scroll_sounds[sound_index];
-
-    if (lang_index == 0)
-    {
-        switch(sound_index)
-        {
-            case 0: return "Sin Sonido";
-            case 1: return "Navegación";
-            case 2: return "Corredera Pistola";
-            case 3: return "Cargador Entrando";
-            case 4: return "Martillo Beretta";
-            case 5: return "Grid Nav";
-            case 6: return "Loadout Nav";
-            default: return sound_name;
-        }
-    }
-    else 
-    {
-        switch(sound_index)
-        {
-            case 0: return "No Sound";
-            case 1: return "Navigation";
-            case 2: return "Pistol Slide";
-            case 3: return "Mag In";
-            case 4: return "Beretta Hammer";
-            case 5: return "Grid Nav";
-            case 6: return "Loadout Nav";
-            default: return sound_name;
-        }
-    }
+    if (!isDefined(sound_index)) sound_index = 0;
+    if (!isDefined(lang_index)) lang_index = 0;
+    if (sound_index == 0) return scripts\zm\lang\lang::tr_lang("snd_none", lang_index);
+    if (sound_index >= 1 && sound_index <= 4) return scripts\zm\lang\lang::tr_lang("snd_scroll_" + sound_index, lang_index);
+    if (sound_index == 5) return "Grid Nav";
+    if (sound_index == 6) return "Loadout Nav";
+    return level.menu_scroll_sounds[sound_index];
 }
 
 
 get_menu_select_sound_name(sound_index, lang_index)
 {
-    if (!isDefined(sound_index))
-        sound_index = 0;
-
-    if (!isDefined(lang_index))
-        lang_index = 0; 
-
-    sound_name = level.menu_select_sounds[sound_index];
-
-    if (lang_index == 0)
-    {
-        switch(sound_index)
-        {
-            case 0: return "Sin Sonido";
-            case 1: return "Confirmación";
-            case 3: return "Equip Item";
-            default: return sound_name;
-        }
-    }
-    else
-    {
-        switch(sound_index)
-        {
-            case 0: return "No Sound";
-            case 1: return "Confirmation";
-            case 3: return "Equip Item";
-            default: return sound_name;
-        }
-    }
+    if (!isDefined(sound_index)) sound_index = 0;
+    if (!isDefined(lang_index)) lang_index = 0;
+    if (sound_index == 0) return scripts\zm\lang\lang::tr_lang("snd_none", lang_index);
+    if (sound_index == 1) return scripts\zm\lang\lang::tr_lang("snd_sel_1", lang_index);
+    if (sound_index == 3) return "Equip Item";
+    return level.menu_select_sounds[sound_index];
 }
 
 
@@ -318,31 +211,11 @@ get_menu_cancel_sound_name(index, lang)
 {
     if (index >= 0 && index < level.menu_cancel_sounds.size)
     {
-        sound_name = level.menu_cancel_sounds[index];
-        switch(lang)
-        {
-            case 0: 
-                switch(index)
-                {
-                    case 0: return "Sin Sonido";
-                    case 1: return "Fade Screen";
-                    case 2: return "Pickup Equipment";
-                    case 3: return "Screen Pan";
-                    default: return sound_name;
-                }
-            case 1: 
-            default:
-                switch(index)
-                {
-                    case 0: return "No Sound";
-                    case 1: return "Screen Fade";
-                    case 2: return "Equipment Pickup";
-                    case 3: return "Screen Pan";
-                    default: return sound_name;
-                }
-        }
+        if (index == 0) return scripts\zm\lang\lang::tr_lang("snd_none", lang);
+        if (index >= 1 && index <= 3) return scripts\zm\lang\lang::tr_lang("snd_can_" + index, lang);
+        return level.menu_cancel_sounds[index];
     }
-    return "Unknown";
+    return scripts\zm\lang\lang::tr_lang("st_unknown", lang);
 }
 
 

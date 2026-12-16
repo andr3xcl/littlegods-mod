@@ -1,11 +1,7 @@
 #include maps\mp\_utility;
 #include common_scripts\utility;
 #include maps\mp\zombies\_zm_utility;
-
-
-
-
-
+#include scripts\zm\stats_local;
 
 replace_string(str, find, replace)
 {
@@ -202,1094 +198,6 @@ get_player_guid_by_name(player_name)
 }
 
 
-get_player_stat(player, stat_name)
-{
-    if (!isDefined(player))
-        return 0;
-    
-    stat_value = player maps\mp\gametypes_zm\_globallogic_score::getpersstat(stat_name);
-    
-    if (!isDefined(stat_value))
-        return 0;
-    
-    return stat_value;
-}
-
-
-save_recent_match(player, map_name, round_number, kills, headshots, revives, downs, score, most_used_weapon, all_weapons_data)
-{
-
-    if ((isDefined(player.developer_mode_unlocked) && player.developer_mode_unlocked) ||
-        (isDefined(player.partida_alterada_sv_cheats) && player.partida_alterada_sv_cheats) ||
-        (isDefined(level.partida_alterada_global) && level.partida_alterada_global))
-    {
-
-        return;
-    }
-    
-    map_name = get_corrected_map_name(map_name);
-
-
-    if (!isDefined(player) || !isPlayer(player))
-    {
-        return;
-    }
-
-
-    if (isDefined(player.sessionstate) && player.sessionstate == "spectator")
-    {
-        return;
-    }
-
-
-    player_guid = player getGuid();
-
-
-    directory = "scriptdata/recent/" + player_guid + "/" + map_name + "/";
-
-
-    next_match_number = get_next_recent_match_number(player_guid, map_name);
-
-
-    filename = directory + map_name + "_recent_" + next_match_number + ".txt";
-
-
-    update_match_index(player_guid, map_name, next_match_number);
-
-    file = fs_fopen(filename, "write");
-
-    if (!isDefined(file))
-    {
-        self iPrintlnBold("^1Error: No se pudo crear archivo de partida reciente");
-        return;
-    }
-
-
-    player_name = player.name;
-    if (!isDefined(player_name) || player_name == "")
-        player_name = "Unknown Player";
-
-
-    
-    if (!isDefined(most_used_weapon) || most_used_weapon == "")
-        most_used_weapon = "None";
-
-
-    fs_write(file, "================================\n");
-    fs_write(file, "PARTIDA RECIENTE #" + next_match_number + "\n");
-    fs_write(file, "================================\n");
-    fs_write(file, "Jugador: " + player_name + "\n");
-    fs_write(file, "GUID: " + player_guid + "\n");
-    fs_write(file, "Mapa: " + map_name + "\n");
-    fs_write(file, "Ronda Alcanzada: " + round_number + "\n");
-
-    
-    if (!isDefined(level.match_start_time))
-        level.match_start_time = getTime();
-        
-    elapsed_time = getTime() - level.match_start_time;
-    time = int(elapsed_time / 1000);
-    hours = int(time / 3600);
-    minutes = int((time % 3600) / 60);
-    seconds = time % 60;
-    
-    time_str = "";
-    if (hours < 10) time_str += "0";
-    time_str += hours + ":";
-    if (minutes < 10) time_str += "0";
-    time_str += minutes + ":";
-    if (seconds < 10) time_str += "0";
-    time_str += seconds;
-
-    fs_write(file, "Duracion: " + time_str + "\n");
-    
-    
-    spr = 0;
-    if (round_number > 0)
-    {
-        spr = time / round_number;
-    }
-    fs_write(file, "S.P.R: " + formatFloat(spr, 2) + "s\n");
-    
-    fs_write(file, "\n");
-    
-    
-    
-    
-    
-    
-    fs_write(file, "[GENERAL]\n");
-    fs_write(file, "Time Played: " + get_player_stat(player, "time_played_total") + "\n");
-    fs_write(file, "Kills: " + get_player_stat(player, "kills") + "\n");
-    fs_write(file, "Deaths: " + get_player_stat(player, "deaths") + "\n");
-    fs_write(file, "Downs: " + get_player_stat(player, "downs") + "\n");
-    fs_write(file, "Revives: " + get_player_stat(player, "revives") + "\n");
-    fs_write(file, "Suicides: " + get_player_stat(player, "suicides") + "\n");
-    fs_write(file, "Score Total: " + get_player_stat(player, "score") + "\n");
-    fs_write(file, "Weighted Rounds: " + get_player_stat(player, "weighted_rounds_played") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[COMBAT]\n");
-    fs_write(file, "Headshots: " + get_player_stat(player, "headshots") + "\n");
-    fs_write(file, "Total Gibs: " + get_player_stat(player, "gibs") + "\n");
-    fs_write(file, "Head Gibs: " + get_player_stat(player, "head_gibs") + "\n");
-    fs_write(file, "Right Arm Gibs: " + get_player_stat(player, "right_arm_gibs") + "\n");
-    fs_write(file, "Left Arm Gibs: " + get_player_stat(player, "left_arm_gibs") + "\n");
-    fs_write(file, "Right Leg Gibs: " + get_player_stat(player, "right_leg_gibs") + "\n");
-    fs_write(file, "Left Leg Gibs: " + get_player_stat(player, "left_leg_gibs") + "\n");
-    fs_write(file, "Melee Kills: " + get_player_stat(player, "melee_kills") + "\n");
-    fs_write(file, "Grenade Kills: " + get_player_stat(player, "grenade_kills") + "\n");
-    fs_write(file, "Total Shots: " + get_player_stat(player, "total_shots") + "\n");
-    fs_write(file, "Hits: " + get_player_stat(player, "hits") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[SURVIVAL & ECONOMY]\n");
-    fs_write(file, "Distance Traveled: " + get_player_stat(player, "distance_traveled") + "\n");
-    fs_write(file, "Doors Purchased: " + get_player_stat(player, "doors_purchased") + "\n");
-    fs_write(file, "Boards Rebuilt: " + get_player_stat(player, "boards") + "\n");
-    fs_write(file, "Wins: " + get_player_stat(player, "wins") + "\n");
-    fs_write(file, "Losses: " + get_player_stat(player, "losses") + "\n");
-    fs_write(file, "Failed Revives: " + get_player_stat(player, "failed_revives") + "\n");
-    fs_write(file, "Sacrifices: " + get_player_stat(player, "sacrifices") + "\n");
-    fs_write(file, "Failed Sacrifices: " + get_player_stat(player, "failed_sacrifices") + "\n");
-    fs_write(file, "Drops: " + get_player_stat(player, "drops") + "\n");
-    fs_write(file, "Wall Buy Weapons: " + get_player_stat(player, "wallbuy_weapons_purchased") + "\n");
-    fs_write(file, "Ammo Purchased: " + get_player_stat(player, "ammo_purchased") + "\n");
-    fs_write(file, "Upgraded Ammo: " + get_player_stat(player, "upgraded_ammo_purchased") + "\n");
-    fs_write(file, "Power Turned On: " + get_player_stat(player, "power_turnedon") + "\n");
-    fs_write(file, "Power Turned Off: " + get_player_stat(player, "power_turnedoff") + "\n");
-    fs_write(file, "Buildables Picked Up: " + get_player_stat(player, "planted_buildables_pickedup") + "\n");
-    fs_write(file, "Buildables Built: " + get_player_stat(player, "buildables_built") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[MAGIC BOX & PAP]\n");
-    fs_write(file, "Box Used: " + get_player_stat(player, "use_magicbox") + "\n");
-    fs_write(file, "Box Weapons Taken: " + get_player_stat(player, "grabbed_from_magicbox") + "\n");
-    fs_write(file, "PAP Used: " + get_player_stat(player, "use_pap") + "\n");
-    fs_write(file, "PAP Weapons Taken: " + get_player_stat(player, "pap_weapon_grabbed") + "\n");
-    fs_write(file, "PAP Weapons Left: " + get_player_stat(player, "pap_weapon_not_grabbed") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[POWERUPS]\n");
-    fs_write(file, "Nukes: " + get_player_stat(player, "nuke_pickedup") + "\n");
-    fs_write(file, "Insta-Kills: " + get_player_stat(player, "insta_kill_pickedup") + "\n");
-    fs_write(file, "Max Ammo: " + get_player_stat(player, "full_ammo_pickedup") + "\n");
-    fs_write(file, "Double Points: " + get_player_stat(player, "double_points_pickedup") + "\n");
-    fs_write(file, "Meat Stink: " + get_player_stat(player, "meat_stink_pickedup") + "\n");
-    fs_write(file, "Carpenters: " + get_player_stat(player, "carpenter_pickedup") + "\n");
-    fs_write(file, "Fire Sales: " + get_player_stat(player, "fire_sale_pickedup") + "\n");
-    fs_write(file, "Zombie Blood: " + get_player_stat(player, "zombie_blood_pickedup") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[PERKS DRANK COUNTERS]\n");
-    fs_write(file, "Total Perks: " + get_player_stat(player, "perks_drank") + "\n");
-    fs_write(file, "Juggernog: " + get_player_stat(player, "specialty_armorvest_drank") + "\n");
-    fs_write(file, "Quick Revive: " + get_player_stat(player, "specialty_quickrevive_drank") + "\n");
-    fs_write(file, "Double Tap: " + get_player_stat(player, "specialty_rof_drank") + "\n");
-    fs_write(file, "Speed Cola: " + get_player_stat(player, "specialty_fastreload_drank") + "\n");
-    fs_write(file, "PhD Flopper: " + get_player_stat(player, "specialty_flakjacket_drank") + "\n");
-    fs_write(file, "Mule Kick: " + get_player_stat(player, "specialty_additionalprimaryweapon_drank") + "\n");
-    fs_write(file, "Stamin-Up: " + get_player_stat(player, "specialty_longersprint_drank") + "\n");
-    fs_write(file, "Deadshot: " + get_player_stat(player, "specialty_deadshot_drank") + "\n");
-    fs_write(file, "Tombstone/Who's Who: " + get_player_stat(player, "specialty_finalstand_drank") + "\n");
-    fs_write(file, "Electric Cherry: " + get_player_stat(player, "specialty_grenadepulldeath_drank") + "\n");
-    fs_write(file, "Vulture Aid: " + get_player_stat(player, "specialty_nomotionsensor_drank") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[EQUIPMENT]\n");
-    fs_write(file, "Claymores Planted: " + get_player_stat(player, "claymores_planted") + "\n");
-    fs_write(file, "Claymores Picked Up: " + get_player_stat(player, "claymores_pickedup") + "\n");
-    fs_write(file, "Ballistic Knives Picked Up: " + get_player_stat(player, "ballistic_knives_pickedup") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[MAP SPECIFIC]\n");
-    fs_write(file, "Hell Hounds Killed: " + get_player_stat(player, "zdogs_killed") + "\n");
-    fs_write(file, "Hell Hound Rounds Won: " + get_player_stat(player, "zdog_rounds_finished") + "\n");
-    fs_write(file, "Hell Hound Rounds Lost: " + get_player_stat(player, "zdog_rounds_lost") + "\n");
-    fs_write(file, "Killed by Hell Hound: " + get_player_stat(player, "killed_by_zdog") + "\n");
-    fs_write(file, "Screecher Minigames Won: " + get_player_stat(player, "screecher_minigames_won") + "\n");
-    fs_write(file, "Screecher Minigames Lost: " + get_player_stat(player, "screecher_minigames_lost") + "\n");
-    fs_write(file, "Screechers Killed: " + get_player_stat(player, "screechers_killed") + "\n");
-    fs_write(file, "Screecher Teleporters: " + get_player_stat(player, "screecher_teleporters_used") + "\n");
-    fs_write(file, "Avogadros Defeated: " + get_player_stat(player, "avogadro_defeated") + "\n");
-    fs_write(file, "Killed by Avogadro: " + get_player_stat(player, "killed_by_avogadro") + "\n");
-    fs_write(file, "Contaminations Received: " + get_player_stat(player, "contaminations_received") + "\n");
-    fs_write(file, "Contaminations Given: " + get_player_stat(player, "contaminations_given") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[PERSISTENT UPGRADES]\n");
-    fs_write(file, "Boarding Repair: " + get_player_stat(player, "pers_boarding") + "\n");
-    fs_write(file, "Revive No Perk: " + get_player_stat(player, "pers_revivenoperk") + "\n");
-    fs_write(file, "Multikill Headshots: " + get_player_stat(player, "pers_multikill_headshots") + "\n");
-    fs_write(file, "Cash Back Bought: " + get_player_stat(player, "pers_cash_back_bought") + "\n");
-    fs_write(file, "Cash Back Prone: " + get_player_stat(player, "pers_cash_back_prone") + "\n");
-    fs_write(file, "Insta Kill: " + get_player_stat(player, "pers_insta_kill") + "\n");
-    fs_write(file, "Juggernog Persistent: " + get_player_stat(player, "pers_jugg") + "\n");
-    fs_write(file, "Juggernog Downgrades: " + get_player_stat(player, "pers_jugg_downgrade_count") + "\n");
-    fs_write(file, "Carpenter Persistent: " + get_player_stat(player, "pers_carpenter") + "\n");
-    fs_write(file, "Nube 5 Times: " + get_player_stat(player, "pers_nube_5_times") + "\n");
-    fs_write(file, "PhD Flopper Counter: " + get_player_stat(player, "pers_flopper_counter") + "\n");
-    fs_write(file, "Perk Lose Counter: " + get_player_stat(player, "pers_perk_lose_counter") + "\n");
-    fs_write(file, "Pistol Points Counter: " + get_player_stat(player, "pers_pistol_points_counter") + "\n");
-    fs_write(file, "Double Points Counter: " + get_player_stat(player, "pers_double_points_counter") + "\n");
-    fs_write(file, "Sniper Counter: " + get_player_stat(player, "pers_sniper_counter") + "\n");
-    fs_write(file, "Marathon Counter: " + get_player_stat(player, "pers_marathon_counter") + "\n");
-    fs_write(file, "Box Weapon Counter: " + get_player_stat(player, "pers_box_weapon_counter") + "\n");
-    fs_write(file, "Kiting Counter: " + get_player_stat(player, "pers_zombie_kiting_counter") + "\n");
-    fs_write(file, "Max Ammo Counter: " + get_player_stat(player, "pers_max_ammo_counter") + "\n");
-    fs_write(file, "Melee Bonus Counter: " + get_player_stat(player, "pers_melee_bonus_counter") + "\n");
-    fs_write(file, "Nube Counter: " + get_player_stat(player, "pers_nube_counter") + "\n");
-    fs_write(file, "Last Man Standing Counter: " + get_player_stat(player, "pers_last_man_standing_counter") + "\n");
-    fs_write(file, "Reload Speed Counter: " + get_player_stat(player, "pers_reload_speed_counter") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[MOB OF THE DEAD STATS]\n");
-    fs_write(file, "Brutus Killed: " + get_player_stat(player, "prison_brutus_killed") + "\n");
-    fs_write(file, "Tomahawk Acquired: " + get_player_stat(player, "prison_tomahawk_acquired") + "\n");
-    fs_write(file, "Fan Trap Used: " + get_player_stat(player, "prison_fan_trap_used") + "\n");
-    fs_write(file, "Acid Trap Used: " + get_player_stat(player, "prison_acid_trap_used") + "\n");
-    fs_write(file, "Sniper Tower Used: " + get_player_stat(player, "prison_sniper_tower_used") + "\n");
-    fs_write(file, "Easter Egg Good Ending: " + get_player_stat(player, "prison_ee_good_ending") + "\n");
-    fs_write(file, "Easter Egg Bad Ending: " + get_player_stat(player, "prison_ee_bad_ending") + "\n");
-    fs_write(file, "Spoon Acquired: " + get_player_stat(player, "prison_ee_spoon_acquired") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[BURIED STATS]\n");
-    fs_write(file, "LSAT Purchased: " + get_player_stat(player, "buried_lsat_purchased") + "\n");
-    fs_write(file, "Fountain Transporter Used: " + get_player_stat(player, "buried_fountain_transporter_used") + "\n");
-    fs_write(file, "Ghosts Killed: " + get_player_stat(player, "buried_ghost_killed") + "\n");
-    fs_write(file, "Ghost Drained Player: " + get_player_stat(player, "buried_ghost_drained_player") + "\n");
-    fs_write(file, "Ghost Perk Acquired: " + get_player_stat(player, "buried_ghost_perk_acquired") + "\n");
-    fs_write(file, "Sloth Booze Given: " + get_player_stat(player, "buried_sloth_booze_given") + "\n");
-    fs_write(file, "Sloth Booze Break Barricade: " + get_player_stat(player, "buried_sloth_booze_break_barricade") + "\n");
-    fs_write(file, "Sloth Candy Given: " + get_player_stat(player, "buried_sloth_candy_given") + "\n");
-    fs_write(file, "Sloth Candy Protect: " + get_player_stat(player, "buried_sloth_candy_protect") + "\n");
-    fs_write(file, "Sloth Candy Build Buildable: " + get_player_stat(player, "buried_sloth_candy_build_buildable") + "\n");
-    fs_write(file, "Sloth Candy Wallbuy: " + get_player_stat(player, "buried_sloth_candy_wallbuy") + "\n");
-    fs_write(file, "Sloth Candy Fetch Buildable: " + get_player_stat(player, "buried_sloth_candy_fetch_buildable") + "\n");
-    fs_write(file, "Sloth Candy Box Lock: " + get_player_stat(player, "buried_sloth_candy_box_lock") + "\n");
-    fs_write(file, "Sloth Candy Box Move: " + get_player_stat(player, "buried_sloth_candy_box_move") + "\n");
-    fs_write(file, "Sloth Candy Box Spin: " + get_player_stat(player, "buried_sloth_candy_box_spin") + "\n");
-    fs_write(file, "Sloth Candy Powerup Cycle: " + get_player_stat(player, "buried_sloth_candy_powerup_cycle") + "\n");
-    fs_write(file, "Sloth Candy Dance: " + get_player_stat(player, "buried_sloth_candy_dance") + "\n");
-    fs_write(file, "Sloth Candy Crawler: " + get_player_stat(player, "buried_sloth_candy_crawler") + "\n");
-    fs_write(file, "Wallbuy Placed: " + get_player_stat(player, "buried_wallbuy_placed") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[ORIGINS STATS]\n");
-    fs_write(file, "Mechz Killed: " + get_player_stat(player, "tomb_mechz_killed") + "\n");
-    fs_write(file, "Robot Stomped: " + get_player_stat(player, "tomb_giant_robot_stomped") + "\n");
-    fs_write(file, "Robot Accessed: " + get_player_stat(player, "tomb_giant_robot_accessed") + "\n");
-    fs_write(file, "Generators Captured: " + get_player_stat(player, "tomb_generator_captured") + "\n");
-    fs_write(file, "Generators Defended: " + get_player_stat(player, "tomb_generator_defended") + "\n");
-    fs_write(file, "Generators Lost: " + get_player_stat(player, "tomb_generator_lost") + "\n");
-    fs_write(file, "Digs: " + get_player_stat(player, "tomb_dig") + "\n");
-    fs_write(file, "Golden Shovel: " + get_player_stat(player, "tomb_golden_shovel") + "\n");
-    fs_write(file, "Golden Helmet: " + get_player_stat(player, "tomb_golden_hard_hat") + "\n");
-    fs_write(file, "Perk Slots Extended: " + get_player_stat(player, "tomb_perk_extension") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[CHEAT FLAGS DETECTED]\n");
-    fs_write(file, "Too Many Weapons: " + get_player_stat(player, "cheat_too_many_weapons") + "\n");
-    fs_write(file, "Out of Playable: " + get_player_stat(player, "cheat_out_of_playable") + "\n");
-    fs_write(file, "Too Friendly: " + get_player_stat(player, "cheat_too_friendly") + "\n");
-    fs_write(file, "Total Cheat Flags: " + get_player_stat(player, "cheat_total") + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[WEAPON USE]\n");
-    fs_write(file, "Most Used: " + most_used_weapon + "\n");
-    fs_write(file, "\n");
-    
-    
-    fs_write(file, "[OTHER]\n");
-    fs_write(file, "ZTeam: " + get_player_stat(player, "score") + "\n");
-    fs_write(file, "\n");
-
-    
-    if (isDefined(player.weapon_kills_data) && player.weapon_kills_data.size > 0)
-    {
-        fs_write(file, "\nARMAS USADAS EN LA PARTIDA:\n");
-
-        
-        weapons_sorted = [];
-        weapon_names = getArrayKeys(player.weapon_kills_data);
-        
-        foreach (weapon_name in weapon_names)
-        {
-            kills = player.weapon_kills_data[weapon_name].kills;
-            weapons_sorted[weapons_sorted.size] = weapon_name + "|" + kills;
-        }
-
-        
-        for (i = 0; i < weapons_sorted.size - 1; i++)
-        {
-            for (j = i + 1; j < weapons_sorted.size; j++)
-            {
-                weapon_i = strTok(weapons_sorted[i], "|");
-                weapon_j = strTok(weapons_sorted[j], "|");
-
-                kills_i = int(weapon_i[1]);
-                kills_j = int(weapon_j[1]);
-
-                if (kills_j > kills_i)
-                {
-                    temp = weapons_sorted[i];
-                    weapons_sorted[i] = weapons_sorted[j];
-                    weapons_sorted[j] = temp;
-                }
-            }
-        }
-
-        
-        for (i = 0; i < weapons_sorted.size && i < 20; i++)
-        {
-            weapon_tokens = strTok(weapons_sorted[i], "|");
-            weapon_name = weapon_tokens[0];
-            weapon_data = player.weapon_kills_data[weapon_name];
-            
-            
-            line = weapon_name + "|" + weapon_data.kills + "|" + weapon_data.headshots + "|";
-            
-            
-            for (k = 0; k < weapon_data.kill_times.size; k++)
-            {
-                kill_time = weapon_data.kill_times[k];
-                line += kill_time.time + "," + kill_time.isHeadshot + "," + kill_time.round;
-                
-                if (k < weapon_data.kill_times.size - 1)
-                    line += ";";
-            }
-            
-            fs_write(file, line + "\n");
-        }
-    }
-    
-    else if (isDefined(all_weapons_data) && all_weapons_data.size > 0)
-    {
-        fs_write(file, "\nARMAS USADAS EN LA PARTIDA:\n");
-
-        weapons_sorted = [];
-        foreach (weapon_name, kill_count in all_weapons_data)
-        {
-            weapons_sorted[weapons_sorted.size] = weapon_name + ":" + kill_count;
-        }
-
-        for (i = 0; i < weapons_sorted.size - 1; i++)
-        {
-            for (j = i + 1; j < weapons_sorted.size; j++)
-            {
-                weapon_i = strTok(weapons_sorted[i], ":");
-                weapon_j = strTok(weapons_sorted[j], ":");
-
-                kills_i = int(weapon_i[1]);
-                kills_j = int(weapon_j[1]);
-
-                if (kills_j > kills_i)
-                {
-                    temp = weapons_sorted[i];
-                    weapons_sorted[i] = weapons_sorted[j];
-                    weapons_sorted[j] = temp;
-                }
-            }
-        }
-
-        for (i = 0; i < weapons_sorted.size && i < 10; i++) 
-        {
-            weapon_data = strTok(weapons_sorted[i], ":");
-            weapon_name = weapon_data[0];
-            kill_count = weapon_data[1];
-            
-            display_line = weapon_name + ": " + kill_count + " kills";
-            
-            fs_write(file, display_line + "\n");
-        }
-    }
-
-    
-
-
-    if (isDefined(player.bank_transaction_history) && player.bank_transaction_history.size > 0)
-    {
-        fs_write(file, "\nTRANSACCIONES BANCARIAS:\n");
-        fs_write(file, "--------------------------------\n");
-        foreach (transaction in player.bank_transaction_history)
-        {
-            fs_write(file, transaction + "\n");
-        }
-        fs_write(file, "--------------------------------\n");
-    }
-
-    
-    round_number = int(round_number);
-
-    if (isDefined(level.last_round_start_time))
-    {
-        
-        level.round_durations[round_number] = getTime() - level.last_round_start_time;
-    }
-
-    if (isDefined(level.round_durations) && level.round_durations.size > 0)
-    {
-        fs_write(file, "\n[ROUND DURATIONS]\n");
-        fs_write(file, "--------------------------------\n");
-        for (i = 1; i <= round_number; i++)
-        {
-            
-            duration_val = 0;
-            if (isDefined(level.round_durations[i]))
-                duration_val = level.round_durations[i];
-                
-            r_duration = int(duration_val / 1000);
-            r_hours = int(r_duration / 3600);
-            r_minutes = int((r_duration % 3600) / 60);
-            r_seconds = r_duration % 60;
-            
-            r_dur_str = "";
-            if (r_hours < 10) r_dur_str += "0";
-            r_dur_str += r_hours + ":";
-            if (r_minutes < 10) r_dur_str += "0";
-            r_dur_str += r_minutes + ":";
-            if (r_seconds < 10) r_dur_str += "0";
-            r_dur_str += r_seconds;
-            
-            
-            if (i == round_number)
-                fs_write(file, "Ronda " + i + ": " + r_dur_str + " (DEAD)\n");
-            else
-                fs_write(file, "Ronda " + i + ": " + r_dur_str + "\n");
-        }
-    }
-
-    fs_write(file, "================================\n");
-
-    fs_fclose(file);
-
-
-    if (isDefined(player) && isPlayer(player))
-    {
-        player iPrintlnBold("^2Partida reciente guardada (#" + next_match_number + ")");
-    }
-}
-
-
-save_player_round_data(player, map_name, round_number, kills, headshots, revives, downs, score)
-{
-    map_name = get_corrected_map_name(map_name);
-    
-    most_used_weapon = get_most_used_weapon(player);
-    all_weapons_data = get_all_weapons_used(player);
-
-    save_recent_match(player, map_name, round_number, kills, headshots, revives, downs, score, most_used_weapon, all_weapons_data);
-}
-
-
-get_most_used_weapon(player)
-{
-    if (!isDefined(player.weapon_kills) || player.weapon_kills.size == 0)
-        return "None";
-    
-    most_used = "None";
-    max_kills = 0;
-    
-    
-    foreach (weapon_name, kill_count in player.weapon_kills)
-    {
-        if (kill_count > max_kills)
-        {
-            max_kills = kill_count;
-            most_used = weapon_name;
-        }
-    }
-    
-    
-    if (most_used != "None")
-    {
-        most_used = format_weapon_name(most_used);
-    }
-    
-    return most_used + " (" + max_kills + " kills)";
-}
-
-
-get_all_weapons_used(player)
-{
-    if (!isDefined(player.weapon_kills) || player.weapon_kills.size == 0)
-        return undefined;
-
-    
-    weapons_used = [];
-    foreach (weapon_name, kill_count in player.weapon_kills)
-    {
-        if (kill_count > 0)
-        {
-            weapons_used[weapon_name] = kill_count;
-        }
-    }
-
-    return weapons_used;
-}
-
-
-format_weapon_name(weapon_name)
-{
-    
-    
-    return weapon_name;
-}
-
-
-get_map_display_name(map_code)
-{
-    
-    is_bonus = false;
-    actual_map_code = map_code;
-    
-    if (isSubStr(map_code, " bonus"))
-    {
-        is_bonus = true;
-        
-        actual_map_code = getSubStr(map_code, 0, map_code.size - 6);
-    }
-    
-    display_name = "";
-    
-    switch (actual_map_code)
-    {
-        
-        case "tomb": display_name = "Origins"; break;
-        case "transit": display_name = "Transit"; break;
-        case "tranzit": display_name = "Transit"; break;
-        case "busdepot": display_name = "Bus Depot"; break;
-        case "processing": display_name = "Buried"; break;
-        case "prison": display_name = "Mob of the Dead"; break;
-        case "nuked": display_name = "Nuketown"; break;
-        case "highrise": display_name = "Die Rise"; break;
-        
-        
-        case "tunnel": display_name = "Tunnel"; break;
-        case "diner": display_name = "Diner"; break;
-        case "power": display_name = "Power Station"; break;
-        case "cornfield": display_name = "Cornfield"; break;
-        case "house": display_name = "Farm House"; break;
-        case "town": display_name = "Town"; break;
-        case "farm": display_name = "Farm"; break;
-        
-        
-        case "nuketown": display_name = "Nuketown"; break;
-        
-        
-        case "building1top": display_name = "Rooftop"; break;
-        case "redroom": display_name = "Red Room"; break;
-        
-        
-        case "showers": display_name = "Showers"; break;
-        case "docks": display_name = "Docks"; break;
-        case "cellblock": display_name = "Cell Block"; break;
-        case "rooftop": display_name = "Rooftop"; break;
-        
-        
-        case "maze": display_name = "Maze"; break;
-        
-        
-        case "trenches": display_name = "Trenches"; break;
-        case "crazyplace": display_name = "Crazy Place"; break;
-        case "excavation": display_name = "Excavation Site"; break;
-        
-        default: display_name = actual_map_code; break;
-    }
-    
-    
-    if (is_bonus)
-    {
-        display_name += " Bonus";
-    }
-    
-    return display_name;
-}
-
-get_corrected_map_name(map_name)
-{
-    
-    custom_map = getDvar("customMap");
-    
-    if (isDefined(custom_map) && custom_map != "" && custom_map != "vanilla")
-    {
-        
-        bonus_maps = strTok("diner power cornfield tunnel house town farm busdepot nuketown docks showers cellblock rooftop building1top maze trenches crazyplace", " ");
-        
-        foreach (bonus_map in bonus_maps)
-        {
-            if (custom_map == bonus_map)
-            {
-                return custom_map + " bonus";
-            }
-        }
-        
-        return custom_map;
-    }
-    
-    
-    if (map_name == "transit")
-    {
-        var = getdvar("ui_gametype");
-        if (var == "zclassic")
-            return "tranzit";
-        else
-            return "busdepot";
-    }
-    
-    return map_name;
-}
-
-
-get_next_recent_match_number(player_guid, map_name)
-{
-    
-    index_filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + map_name + "_index.txt";
-
-    if (!fs_testfile(index_filename))
-    {
-        
-        return 1;
-    }
-
-    
-    file = fs_fopen(index_filename, "read");
-    if (!isDefined(file))
-    {
-        return 1; 
-    }
-
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-
-    
-    last_number = int(content);
-
-    
-    return last_number + 1;
-}
-
-
-update_match_index(player_guid, map_name, match_number)
-{
-    index_filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + map_name + "_index.txt";
-
-    file = fs_fopen(index_filename, "write");
-    if (!isDefined(file))
-    {
-        
-        
-        return;
-    }
-
-    
-    fs_write(file, "" + match_number);
-    fs_fclose(file);
-}
-
-
-show_recent_matches(player, map_name)
-{
-    
-    if ((isDefined(player.developer_mode_unlocked) && player.developer_mode_unlocked) ||
-        (isDefined(player.partida_alterada_sv_cheats) && player.partida_alterada_sv_cheats) ||
-        (isDefined(level.partida_alterada_global) && level.partida_alterada_global))
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^1Las estadísticas están deshabilitadas en Developer Mode o con sv_cheats activado");
-        else
-            player iPrintlnBold("^1Statistics are disabled in Developer Mode or when sv_cheats is enabled");
-        return;
-    }
-
-    map_name = get_corrected_map_name(map_name);
-
-    player_guid = player getGuid();
-
-    
-    index_filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + map_name + "_index.txt";
-
-    if (!fs_testfile(index_filename))
-    {
-        
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^3No hay partidas recientes en " + get_map_display_name(map_name));
-        else
-            player iPrintlnBold("^3No recent matches in " + get_map_display_name(map_name));
-        return;
-    }
-
-    
-    file = fs_fopen(index_filename, "read");
-    if (!isDefined(file))
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^3No hay partidas recientes en " + get_map_display_name(map_name));
-        else
-            player iPrintlnBold("^3No recent matches in " + get_map_display_name(map_name));
-        return;
-    }
-
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-
-    last_match_number = int(content);
-
-    
-    files = [];
-    for (i = last_match_number; i > 0 && files.size < 5; i--)
-    {
-        filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + map_name + "_recent_" + i + ".txt";
-        if (fs_testfile(filename))
-        {
-            files[files.size] = map_name + "_recent_" + i + ".txt";
-        }
-    }
-
-    if (!isDefined(files) || files.size == 0)
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^3No hay partidas recientes en " + get_map_display_name(map_name));
-        else
-            player iPrintlnBold("^3No recent matches in " + get_map_display_name(map_name));
-        return;
-    }
-
-    
-    if (isDefined(player.langLEN) && player.langLEN == 0)
-        player iPrintlnBold("^6=== PARTIDAS RECIENTES: " + get_map_display_name(map_name) + " (" + files.size + ") ===");
-    else
-        player iPrintlnBold("^6=== RECENT MATCHES: " + get_map_display_name(map_name) + " (" + files.size + ") ===");
-
-    
-    display_count = min(files.size, 5);
-
-    for (i = 0; i < display_count; i++)
-    {
-        filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + files[i];
-
-        if (!fs_testfile(filename))
-            continue;
-
-        file = fs_fopen(filename, "read");
-        if (!isDefined(file))
-            continue;
-
-        file_size = fs_length(file);
-        content = fs_read(file, file_size);
-        fs_fclose(file);
-
-        
-        lines = strTok(content, "\n");
-        round_info = "";
-        score_info = "";
-        time_info = "";
-        duration_info = "";
-
-        foreach (line in lines)
-        {
-            if (isSubStr(line, "Ronda Alcanzada:"))
-            {
-                round_info = getSubStr(line, 16);
-            }
-            else if (isSubStr(line, "Score Total:"))
-            {
-                score_info = getSubStr(line, 12);
-            }
-            else if (isSubStr(line, "Fecha/Hora:"))
-            {
-                time_info = getSubStr(line, 11);
-            }
-            else if (isSubStr(line, "Duracion:"))
-            {
-                duration_info = getSubStr(line, 10);
-            }
-        }
-
-        wait 0.2; 
-
-        
-        parts = strTok(files[i], "_");
-        match_num = int(getSubStr(parts[2], 0, parts[2].size - 4));
-
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-        {
-            display_str = "^7#" + match_num + " ^2Ronda: ^7" + round_info;
-            if (duration_info != "")
-                display_str += " ^5Tiempo: ^7" + duration_info;
-            display_str += " ^3Score: ^7" + score_info;
-            player iPrintln(display_str);
-        }
-        else
-        {
-            display_str = "^7#" + match_num + " ^2Round: ^7" + round_info;
-            if (duration_info != "")
-                display_str += " ^5Time: ^7" + duration_info;
-            display_str += " ^3Score: ^7" + score_info;
-            player iPrintln(display_str);
-        }
-    }
-
-    if (files.size > 5)
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintln("^8... y " + (files.size - 5) + " más");
-        else
-            player iPrintln("^8... and " + (files.size - 5) + " more");
-    }
-}
-
-
-
-load_player_round_data(player_guid, map_name)
-{
-    map_name = get_corrected_map_name(map_name);
-    filename = map_name + "_" + player_guid + ".txt";
-
-    if (!fs_testfile(filename))
-    {
-        return undefined;
-    }
-
-    file = fs_fopen(filename, "read");
-
-    if (!isDefined(file))
-    {
-        return undefined;
-    }
-
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-    
-    
-    player_data = [];
-    player_data["exists"] = true;
-    player_data["guid"] = player_guid;
-    player_data["map"] = map_name;
-
-    return player_data;
-}
-
-
-
-check_round_result(player, map_name, current_round)
-{
-    
-    if ((isDefined(player.developer_mode_unlocked) && player.developer_mode_unlocked) ||
-        (isDefined(player.partida_alterada_sv_cheats) && player.partida_alterada_sv_cheats) ||
-        (isDefined(level.partida_alterada_global) && level.partida_alterada_global))
-    {
-        return -1;
-    }
-
-    map_name = get_corrected_map_name(map_name);
-    
-    player_guid = player getGuid();
-
-    if (!isDefined(player_guid) || player_guid == "" || player_guid == "0")
-    {
-        if (isDefined(player.name) && player.name != "")
-        {
-            player_guid = "name_" + player.name;
-        }
-        else
-        {
-            player_guid = "unknown_" + randomInt(999999);
-        }
-    }
-
-    filename = map_name + "_" + player_guid + ".txt";
-
-    
-    if (!fs_testfile(filename))
-        return 3; 
-
-    
-    file = fs_fopen(filename, "read");
-    if (!isDefined(file))
-        return 3; 
-
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-    
-    
-    lines = strTok(content, "\n");
-    saved_round = 0;
-
-    foreach (line in lines)
-    {
-        if (isSubStr(line, "Ronda Alcanzada:"))
-        {
-            saved_round_str = getSubStr(line, 17);
-            saved_round = int(saved_round_str);
-            break;
-        }
-    }
-
-    
-    if (current_round > saved_round)
-        return 2; 
-    else if (current_round == saved_round)
-        return 1; 
-    else
-        return 0; 
-}
-
-
-check_personal_record(player, map_name, current_round)
-{
-    result = check_round_result(player, map_name, current_round);
-    return (result == 2 || result == 3); 
-}
-
-
-list_all_stats_files()
-{
-    
-    if ((isDefined(self.developer_mode_unlocked) && self.developer_mode_unlocked) ||
-        (isDefined(self.partida_alterada_sv_cheats) && self.partida_alterada_sv_cheats) ||
-        (isDefined(level.partida_alterada_global) && level.partida_alterada_global))
-    {
-        if (isDefined(self.langLEN) && self.langLEN == 0)
-            self iPrintlnBold("^1Las estadísticas están deshabilitadas en Developer Mode o con sv_cheats activado");
-        else
-            self iPrintlnBold("^1Statistics are disabled in Developer Mode or when sv_cheats is enabled");
-        return;
-    }
-
-    files = fs_listfiles("*.txt");
-
-    if (!isDefined(files) || files.size == 0)
-    {
-        self iPrintlnBold("^3No hay archivos de estadísticas guardados");
-        return;
-    }
-
-    self iPrintlnBold("^6=== ARCHIVOS DE ESTADÍSTICAS (" + files.size + ") ===");
-
-    for (i = 0; i < files.size; i++)
-    {
-        wait 0.2;
-        self iPrintln("^7" + (i + 1) + ". " + files[i]);
-    }
-}
-
-
-show_player_stats(player_guid, map_name)
-{
-    
-    if ((isDefined(self.developer_mode_unlocked) && self.developer_mode_unlocked) ||
-        (isDefined(self.partida_alterada_sv_cheats) && self.partida_alterada_sv_cheats) ||
-        (isDefined(level.partida_alterada_global) && level.partida_alterada_global))
-    {
-        if (isDefined(self.langLEN) && self.langLEN == 0)
-            self iPrintlnBold("^1Las estadísticas están deshabilitadas en Developer Mode o con sv_cheats activado");
-        else
-            self iPrintlnBold("^1Statistics are disabled in Developer Mode or when sv_cheats is enabled");
-        return;
-    }
-
-    map_name = get_corrected_map_name(map_name);
-
-    filename = map_name + "_" + player_guid + ".txt";
-
-    if (!fs_testfile(filename))
-    {
-        self iPrintlnBold("^3No hay estadísticas para este jugador en " + map_name);
-        return;
-    }
-    
-    file = fs_fopen(filename, "read");
-    
-    if (!isDefined(file))
-    {
-        self iPrintlnBold("^1Error al leer archivo de estadísticas");
-        return;
-    }
-    
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-    
-    self iPrintlnBold("^6=== ESTADÍSTICAS DEL JUGADOR ===");
-    self iPrintlnBold("^7Archivo: ^2" + filename);
-    self iPrintlnBold("^7Jugador: ^2" + player_guid);
-    self iPrintlnBold("^7Mapa: ^2" + map_name);
-    self iPrintlnBold("^3Archivo existe y contiene datos");
-}
-
-
-show_recent_match_details(player, map_name, match_number)
-{
-    map_name = get_corrected_map_name(map_name);
-    player_guid = player getGuid();
-    filename = "scriptdata/recent/" + player_guid + "/" + map_name + "/" + map_name + "_recent_" + match_number + ".txt";
-
-    if (!fs_testfile(filename))
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^3Partida reciente #" + match_number + " no encontrada");
-        else
-            player iPrintlnBold("^3Recent match #" + match_number + " not found");
-        return;
-    }
-
-    file = fs_fopen(filename, "read");
-
-    if (!isDefined(file))
-    {
-        if (isDefined(player.langLEN) && player.langLEN == 0)
-            player iPrintlnBold("^1Error al leer partida reciente");
-        else
-            player iPrintlnBold("^1Error reading recent match");
-        return;
-    }
-
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
-    fs_fclose(file);
-
-    
-    if (isDefined(player.langLEN) && player.langLEN == 0)
-        player iPrintlnBold("^6=== DETALLES PARTIDA RECIENTE #" + match_number + " ===");
-    else
-        player iPrintlnBold("^6=== RECENT MATCH DETAILS #" + match_number + " ===");
-
-    
-    lines = strTok(content, "\n");
-
-    foreach (line in lines)
-    {
-        if (line != "")
-        {
-            wait 0.1; 
-            player iPrintln("^7" + line);
-        }
-    }
-}
-
-
-
-
-
 get_bank_balance(player)
 {
     player_id = player getGuid();
@@ -1332,19 +240,13 @@ bank_deposit(player, amount)
 {
     if (!isDefined(amount) || amount <= 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1Cantidad inválida");
-        else
-            player iPrintlnBold("^1Invalid amount");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_1", player));
         return;
     }
 
     if (player.score < amount)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No tienes suficientes puntos");
-        else
-            player iPrintlnBold("^1Not enough points");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_2", player));
         return;
     }
 
@@ -1366,10 +268,7 @@ bank_deposit(player, amount)
     
     if (!isDefined(file))
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1Error al acceder al banco");
-        else
-            player iPrintlnBold("^1Error accessing bank");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_3", player));
         
         player.score += amount;
         return;
@@ -1393,10 +292,7 @@ bank_deposit(player, amount)
     
     fs_fclose(file);
     
-    if (player.langLEN == 0)
-        player iPrintlnBold("^2Depositaste ^7" + amount + "^2 puntos. Balance: ^7" + new_balance);
-    else
-        player iPrintlnBold("^2Deposited ^7" + amount + "^2 points. Balance: ^7" + new_balance);
+    player iPrintlnBold(scripts\zm\lang\lang::tr2("sq_4", amount, new_balance, player));
 
     log_bank_transaction(player, "DEPOSIT", amount, "Balance: " + new_balance);
 }
@@ -1443,10 +339,7 @@ bank_deposit_all(player)
 
     if (amount <= 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No tienes puntos para depositar");
-        else
-            player iPrintlnBold("^1No points to deposit");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_5", player));
         return;
     }
 
@@ -1457,10 +350,7 @@ bank_withdraw(player, amount)
 {
     if (!isDefined(amount) || amount <= 0)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1Cantidad inválida");
-        else
-            player iPrintlnBold("^1Invalid amount");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_1", player));
         return;
     }
 
@@ -1468,22 +358,15 @@ bank_withdraw(player, amount)
     score_limit = 1000000;
     if (player.score >= score_limit)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1Ya has llegado al límite de puntos (1,000,000)");
-        else
-            player iPrintlnBold("^1Max points reached (1,000,000)");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_6", player));
         return;
     }
 
     if (player.score + amount > score_limit)
     {
         amount = score_limit - player.score;
-        if (player.langLEN == 0)
-            player iPrintlnBold("^3Ajustando retiro para llegar al límite de puntos");
-        else
-            player iPrintlnBold("^3Adjusting withdrawal to reach point limit");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_7", player));
     }
-
     
     player_id = player getGuid();
 
@@ -1495,10 +378,7 @@ bank_withdraw(player, amount)
     
     if (bigint_compare(current_balance, amount) == -1)
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No tienes suficientes puntos en el banco");
-        else
-            player iPrintlnBold("^1Not enough points in bank");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_8", player));
         return;
     }
 
@@ -1515,10 +395,7 @@ bank_withdraw(player, amount)
 
     if (!isDefined(file))
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1Error al acceder al banco");
-        else
-            player iPrintlnBold("^1Error accessing bank");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_3", player));
         
         player.score -= amount;
         return;
@@ -1543,10 +420,7 @@ bank_withdraw(player, amount)
 
     fs_fclose(file);
 
-    if (player.langLEN == 0)
-        player iPrintlnBold("^2Retiraste ^7" + amount + "^2 puntos. Balance restante: ^7" + new_balance);
-    else
-        player iPrintlnBold("^2Withdrew ^7" + amount + "^2 points. Remaining balance: ^7" + new_balance);
+    player iPrintlnBold(scripts\zm\lang\lang::tr2("sq_9", amount, new_balance, player));
 
     log_bank_transaction(player, "WITHDRAW", amount, "Balance: " + new_balance);
 }
@@ -1561,10 +435,7 @@ bank_withdraw_all(player)
 
     if (current_balance == "0")
     {
-        if (player.langLEN == 0)
-            player iPrintlnBold("^1No tienes puntos en el banco");
-        else
-            player iPrintlnBold("^1No points in bank");
+        player iPrintlnBold(scripts\zm\lang\lang::tr("sq_10", player));
         return;
     }
 
@@ -1589,19 +460,13 @@ bank_pay_player(payer, receiver_name, amount)
 {
     if (!isDefined(amount) || amount <= 0)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1Cantidad inválida");
-        else
-            payer iPrintlnBold("^1Invalid amount");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_1", payer));
         return;
     }
 
     if (payer.score < amount)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1No tienes suficientes puntos");
-        else
-            payer iPrintlnBold("^1Not enough points");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_2", payer));
         return;
     }
 
@@ -1619,19 +484,13 @@ bank_pay_player(payer, receiver_name, amount)
 
     if (!isDefined(receiver))
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1Jugador '" + receiver_name + "' no encontrado");
-        else
-            payer iPrintlnBold("^1Player '" + receiver_name + "' not found");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr1("sq_11", receiver_name, payer));
         return;
     }
 
     if (receiver == payer)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1No puedes pagarte a ti mismo");
-        else
-            payer iPrintlnBold("^1You can't pay yourself");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_12", payer));
         return;
     }
 
@@ -1640,16 +499,9 @@ bank_pay_player(payer, receiver_name, amount)
     receiver.score += amount;
 
     
-    if (payer.langLEN == 0)
-    {
-        payer iPrintlnBold("^2Pagaste ^7" + amount + "^2 puntos a ^7" + receiver.name);
-        receiver iPrintlnBold("^3Recibiste ^7" + amount + "^3 puntos de ^7" + payer.name);
-    }
-    else
-    {
-        payer iPrintlnBold("^2Paid ^7" + amount + "^2 points to ^7" + receiver.name);
-        receiver iPrintlnBold("^3Received ^7" + amount + "^3 points from ^7" + payer.name);
-    }
+    payer iPrintlnBold(scripts\zm\lang\lang::tr2("sq_pay_payer", amount, receiver.name, payer));
+    receiver iPrintlnBold(scripts\zm\lang\lang::tr2("sq_pay_recv", amount, payer.name, receiver));
+    
 
     log_bank_transaction(payer, "TRANSFER_SENT", amount, "To: " + receiver.name);
     log_bank_transaction(receiver, "TRANSFER_RECEIVED", amount, "From: " + payer.name);
@@ -1660,19 +512,13 @@ bank_pay_to_guid(payer, target_guid, amount)
 {
     if (!isDefined(amount) || amount <= 0)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1Cantidad inválida");
-        else
-            payer iPrintlnBold("^1Invalid amount");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_1", payer));
         return;
     }
 
     if (payer.score < amount)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1No tienes suficientes puntos");
-        else
-            payer iPrintlnBold("^1Not enough points");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_2", payer));
         return;
     }
 
@@ -1681,10 +527,7 @@ bank_pay_to_guid(payer, target_guid, amount)
     target_guid_str = "" + target_guid;
     if (target_guid_str == payer_guid_str)
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1No puedes depositar a tu propio banco");
-        else
-            payer iPrintlnBold("^1You can't deposit to your own bank");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_13", payer));
         return;
     }
 
@@ -1692,10 +535,7 @@ bank_pay_to_guid(payer, target_guid, amount)
     filename = "bank/" + target_guid + ".txt";
     if (!fs_testfile(filename))
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1El banco del jugador no existe");
-        else
-            payer iPrintlnBold("^1Player's bank doesn't exist");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_14", payer));
         return;
     }
 
@@ -1703,10 +543,7 @@ bank_pay_to_guid(payer, target_guid, amount)
     existing_file = fs_fopen(filename, "read");
     if (!isDefined(existing_file))
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1Error al acceder al banco del jugador");
-        else
-            payer iPrintlnBold("^1Error accessing player's bank");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_15", payer));
         return;
     }
 
@@ -1743,10 +580,7 @@ bank_pay_to_guid(payer, target_guid, amount)
     }
     else
     {
-        if (payer.langLEN == 0)
-            payer iPrintlnBold("^1Error al guardar en el banco del jugador");
-        else
-            payer iPrintlnBold("^1Error saving to player's bank");
+        payer iPrintlnBold(scripts\zm\lang\lang::tr("sq_16", payer));
         return;
     }
 
@@ -1754,10 +588,7 @@ bank_pay_to_guid(payer, target_guid, amount)
     payer.score -= amount;
 
     
-    if (payer.langLEN == 0)
-        payer iPrintlnBold("^2Depositaste ^7" + amount + "^2 puntos al banco de ^7" + player_name);
-    else
-        payer iPrintlnBold("^2Deposited ^7" + amount + "^2 points to ^7" + player_name + "'s bank");
+    payer iPrintlnBold(scripts\zm\lang\lang::tr2("sq_17", amount, player_name, payer));
 
     log_bank_transaction(payer, "TRANSFER_SENT_GUID", amount, "To GUID: " + target_guid);
 }
@@ -1794,6 +625,15 @@ save_nightmode_only(player)
 save_map_only(player)
 {
     return save_menu_config_selective(player, false, false, true);
+}
+
+
+save_language_only(player)
+{
+    player._saving_lang_only = true;
+    res = save_menu_config_selective(player, false, false, false);
+    player._saving_lang_only = undefined;
+    return res;
 }
 
 
@@ -1840,6 +680,7 @@ save_menu_config_selective(player, save_settings, save_nightmode, save_map, over
                         else if (key == "font_position_index") existing_settings.font_position_index = value;
                         else if (key == "font_animation") existing_settings.font_animation = value;
                         else if (key == "transparency_index") existing_settings.transparency_index = value;
+                        else if (key == "healthbar_zombie_bar_enabled") existing_settings.healthbar_zombie_bar_enabled = value;
                         else if (key == "menu_select_button_index") existing_settings.menu_select_button_index = value;
                         else if (key == "menu_down_button_index") existing_settings.menu_down_button_index = value;
                         else if (key == "menu_up_button_index") existing_settings.menu_up_button_index = value;
@@ -1910,6 +751,7 @@ save_menu_config_selective(player, save_settings, save_nightmode, save_map, over
         font_position = isDefined(player.font_position_index) ? player.font_position_index : 0;
         font_animation = isDefined(player.font_animation_index) ? player.font_animation_index : 0;
         transparency_index = isDefined(player.transparency_index) ? player.transparency_index : 0;
+        healthbar_zombie_bar_enabled = isDefined(player.healthbar_zombie_bar_enabled) ? player.healthbar_zombie_bar_enabled : false;
         menu_select_button_index = isDefined(player.menu_select_button_index) ? player.menu_select_button_index : 0;
         menu_down_button_index = isDefined(player.menu_down_button_index) ? player.menu_down_button_index : 0;
         menu_up_button_index = isDefined(player.menu_up_button_index) ? player.menu_up_button_index : 0;
@@ -1933,13 +775,17 @@ save_menu_config_selective(player, save_settings, save_nightmode, save_map, over
     else
     {
         
-        lang_value = isDefined(existing_settings.language) ? int(existing_settings.language) : 0;
+        if (isDefined(player._saving_lang_only) && player._saving_lang_only)
+            lang_value = isDefined(player.langLEN) ? player.langLEN : 0;
+        else
+            lang_value = isDefined(existing_settings.language) ? int(existing_settings.language) : 0;
         menu_style = isDefined(existing_settings.menu_style) ? int(existing_settings.menu_style) : 0;
         sector_style = isDefined(existing_settings.sector_style) ? int(existing_settings.sector_style) : 0;
         selector_style = isDefined(existing_settings.selector_style_index) ? int(existing_settings.selector_style_index) : 14;
         font_position = isDefined(existing_settings.font_position_index) ? int(existing_settings.font_position_index) : 0;
         font_animation = isDefined(existing_settings.font_animation) ? int(existing_settings.font_animation) : 0;
         transparency_index = isDefined(existing_settings.transparency_index) ? int(existing_settings.transparency_index) : 0;
+        healthbar_zombie_bar_enabled = isDefined(existing_settings.healthbar_zombie_bar_enabled) ? string_to_bool(existing_settings.healthbar_zombie_bar_enabled) : false;
         menu_select_button_index = isDefined(existing_settings.menu_select_button_index) ? int(existing_settings.menu_select_button_index) : 0;
         menu_down_button_index = isDefined(existing_settings.menu_down_button_index) ? int(existing_settings.menu_down_button_index) : 0;
         menu_up_button_index = isDefined(existing_settings.menu_up_button_index) ? int(existing_settings.menu_up_button_index) : 0;
@@ -1972,6 +818,7 @@ save_menu_config_selective(player, save_settings, save_nightmode, save_map, over
     fs_write(file, "font_position_index=" + font_position + "\n");
     fs_write(file, "font_animation=" + font_animation + "\n");
     fs_write(file, "transparency_index=" + transparency_index + "\n");
+    fs_write(file, "healthbar_zombie_bar_enabled=" + healthbar_zombie_bar_enabled + "\n");
     fs_write(file, "menu_select_button_index=" + menu_select_button_index + "\n");
     fs_write(file, "menu_down_button_index=" + menu_down_button_index + "\n");
     fs_write(file, "menu_up_button_index=" + menu_up_button_index + "\n");
@@ -2062,8 +909,49 @@ save_menu_config_selective(player, save_settings, save_nightmode, save_map, over
 }
 
 
-load_menu_config(player, override_filename)
+load_initial_identity(player)
 {
+    player_guid = player getGuid();
+    filename = "scriptdata/menu/" + player_guid + ".txt";
+    if (!fs_testfile(filename))
+        return false;
+
+    file = fs_fopen(filename, "read");
+    if (!isDefined(file))
+        return false;
+
+    file_size = fs_length(file);
+    content = fs_read(file, file_size);
+    fs_fclose(file);
+
+    lines = strTok(content, "\n");
+    foreach (line in lines)
+    {
+        line = trim_string(line);
+        if (line != "" && isSubStr(line, "="))
+        {
+            tokens = strTok(line, "=");
+            if (tokens.size >= 2)
+            {
+                key = trim_string(tokens[0]);
+                value = trim_string(tokens[1]);
+                if (key == "language")
+                    player.langLEN = int(value);
+                else if (key == "language_defined")
+                    player.language_defined = string_to_bool(value);
+                else if (key == "dev_password")
+                    player.dev_password = value;
+            }
+        }
+    }
+    return true;
+}
+
+
+load_menu_config(player, override_filename, apply_effects)
+{
+    if (!isDefined(apply_effects))
+        apply_effects = true;
     
     player_guid = player getGuid();
 
@@ -2154,6 +1042,10 @@ load_menu_config(player, override_filename)
 
                     case "transparency_index":
                         player.transparency_index = int(value);
+                        break;
+
+                    case "healthbar_zombie_bar_enabled":
+                        player.healthbar_zombie_bar_enabled = string_to_bool(value);
                         break;
 
                     case "menu_select_button_index":
@@ -2263,6 +1155,9 @@ load_menu_config(player, override_filename)
         }
     }
 
+    if (!apply_effects)
+        return true;
+
     
     wait 0.5;
 
@@ -2308,7 +1203,7 @@ load_menu_config(player, override_filename)
 
     if (isDefined(player.show_coords) && player.show_coords)
     {
-        player thread scripts\zm\funciones::apply_show_coords_saved();
+        player thread scripts\zm\funciones\funciones_core::apply_show_coords_saved();
     }
 
     
@@ -2316,14 +1211,14 @@ load_menu_config(player, override_filename)
     if (isDefined(player.perk_unlimite_active) && player.perk_unlimite_active)
     {
         wait 0.2;
-        player thread scripts\zm\funciones::apply_perk_unlimited_saved();
+        player thread scripts\zm\funciones\funciones_player::apply_perk_unlimited_saved();
     }
 
     
     if (isDefined(player.TPP) && player.TPP)
     {
         wait 0.2;
-        player thread scripts\zm\funciones::apply_third_person_saved();
+        player thread scripts\zm\funciones\funciones_player::apply_third_person_saved();
     }
 
     
@@ -2375,171 +1270,6 @@ delete_menu_config(player)
 
     player iPrintlnBold("^1No se pudo eliminar la configuración");
     return false;
-}
-
-
-
-
-init_weapon_tracking(player)
-{
-    
-    if (!isDefined(level.match_start_time))
-    {
-        level.match_start_time = getTime();
-    }
-    
-    
-    if (!isDefined(player.weapon_kills_data))
-    {
-        player.weapon_kills_data = [];
-    }
-    
-    
-    if (!isDefined(player.weapon_kills))
-    {
-        player.weapon_kills = [];
-    }
-    
-    player thread track_weapon_kills_callback();
-    player thread init_round_pacing();
-}
-
-init_round_pacing()
-{
-    if (isDefined(level.round_pacing_initialized))
-        return;
-    
-    level.round_pacing_initialized = true;
-    level.round_durations = [];
-    level.last_round_start_time = getTime();
-    level.pacing_current_round = level.round_number;
-    
-    while (true)
-    {
-        
-        if (level.round_number > level.pacing_current_round)
-        {
-            current_time = getTime();
-            duration = current_time - level.last_round_start_time;
-            
-            
-            level.round_durations[level.pacing_current_round] = duration;
-            
-            
-            level.pacing_current_round = level.round_number;
-            level.last_round_start_time = current_time;
-        }
-        
-        wait 1;
-    }
-}
-
-
-track_weapon_kills_callback()
-{
-    self endon("disconnect");
-    level endon("end_game");
-
-    wait 1;
-
-    
-    self.weapon_tracking_last_kills = 0;
-    self.weapon_tracking_last_headshots = 0;
-    
-    if (isDefined(self.pers["kills"]))
-        self.weapon_tracking_last_kills = self.pers["kills"];
-    if (isDefined(self.pers["headshots"]))
-        self.weapon_tracking_last_headshots = self.pers["headshots"];
-
-    while (true)
-    {
-        wait 0.05;
-
-        
-        current_kills = get_player_stat(self, "kills");
-        current_headshots = get_player_stat(self, "headshots");
-
-        
-        if (current_kills > self.weapon_tracking_last_kills)
-        {
-            current_weapon = self getCurrentWeapon();
-
-            
-            if (!isDefined(current_weapon) || current_weapon == "none" || current_weapon == "")
-            {
-                if (isDefined(self.primaryweapon) && self.primaryweapon != "none")
-                    current_weapon = self.primaryweapon;
-                else if (isDefined(self.secondaryweapon) && self.secondaryweapon != "none")
-                    current_weapon = self.secondaryweapon;
-            }
-
-            if (isDefined(current_weapon) && current_weapon != "none" && current_weapon != "")
-            {
-                
-                if (!isDefined(self.weapon_kills_data[current_weapon]))
-                {
-                    self.weapon_kills_data[current_weapon] = spawnStruct();
-                    self.weapon_kills_data[current_weapon].kills = 0;
-                    self.weapon_kills_data[current_weapon].headshots = 0;
-                    self.weapon_kills_data[current_weapon].kill_times = [];
-                }
-
-                
-                kills_diff = current_kills - self.weapon_tracking_last_kills;
-                headshots_diff = current_headshots - self.weapon_tracking_last_headshots;
-
-                
-                self.weapon_kills_data[current_weapon].kills += kills_diff;
-                self.weapon_kills_data[current_weapon].headshots += headshots_diff;
-
-                
-                if (!isDefined(self.weapon_kills[current_weapon]))
-                    self.weapon_kills[current_weapon] = 0;
-                self.weapon_kills[current_weapon] += kills_diff;
-
-                
-                current_round = level.round_number;
-                
-                
-                if (!isDefined(level.match_start_time))
-                    level.match_start_time = getTime();
-                    
-                elapsed_time = getTime() - level.match_start_time;
-                game_time = int(elapsed_time / 1000);
-                hours = int(game_time / 3600);
-                minutes = int((game_time % 3600) / 60);
-                seconds = game_time % 60;
-                
-                time_str = "";
-                if (hours < 10) time_str += "0";
-                time_str += hours + ":";
-                if (minutes < 10) time_str += "0";
-                time_str += minutes + ":";
-                if (seconds < 10) time_str += "0";
-                time_str += seconds;
-
-                
-                for (i = 0; i < kills_diff && self.weapon_kills_data[current_weapon].kill_times.size < 1000; i++)
-                {
-                    kill_entry = spawnStruct();
-                    kill_entry.time = time_str;
-                    kill_entry.round = current_round;
-                    
-                    
-                    if (i < headshots_diff)
-                        kill_entry.isHeadshot = 1;
-                    else
-                        kill_entry.isHeadshot = 0;
-                    
-                    self.weapon_kills_data[current_weapon].kill_times[self.weapon_kills_data[current_weapon].kill_times.size] = kill_entry;
-                }
-            }
-
-            
-            self.weapon_tracking_last_kills = current_kills;
-            self.weapon_tracking_last_headshots = current_headshots;
-        }
-    }
 }
 
 
@@ -2974,41 +1704,50 @@ load_custom_dev_categories(player)
     player_guid = player getGuid();
     map_name = get_corrected_map_name(getDvar("mapname"));
     filename = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_categories.txt";
-    
+
     categories = [];
-    
     if (!fs_testfile(filename))
         return categories;
-        
+
     file = fs_fopen(filename, "read");
     if (!isDefined(file))
         return categories;
-        
+
     file_size = fs_length(file);
     content = fs_read(file, file_size);
     fs_fclose(file);
-    
-    categories = strTok(content, "\n");
+
+    raw_lines = strTok(content, "\n");
+    foreach (line in raw_lines)
+    {
+        cat = trim_string(line);
+        if (cat != "")
+            categories[categories.size] = cat;
+    }
     return categories;
 }
 
 save_custom_dev_category(player, category_name)
 {
+    category_name = trim_string(category_name);
+    if (category_name == "" || isSubStr(category_name, "|"))
+        return false;
+
     player_guid = player getGuid();
     map_name = get_corrected_map_name(getDvar("mapname"));
     filename = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_categories.txt";
-    
+
     existing = load_custom_dev_categories(player);
     foreach (cat in existing)
     {
-        if (cat == category_name)
+        if (toLower(cat) == toLower(category_name))
             return false;
     }
-    
+
     file = fs_fopen(filename, "append");
     if (!isDefined(file))
         return false;
-    
+
     fs_write(file, category_name + "\n");
     fs_fclose(file);
     return true;
@@ -3016,104 +1755,122 @@ save_custom_dev_category(player, category_name)
 
 delete_custom_dev_category_persistent(player, category_name)
 {
+    category_name = trim_string(category_name);
     player_guid = player getGuid();
-    filename = "scriptdata/dev_menu/" + player_guid + ".txt";
-    
-    if (!fs_testfile(filename))
-        return false;
-        
-    file_read = fs_fopen(filename, "read");
-    file_size = fs_length(file_read);
-    content = fs_read(file_read, file_size);
-    fs_fclose(file_read);
-    
-    lines = strTok(content, "\n");
-    new_content = "";
+    map_name = get_corrected_map_name(getDvar("mapname"));
+    cat_file = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_categories.txt";
+    items_file = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_items.txt";
+
     found = false;
-    
-    foreach (line in lines)
+    if (fs_testfile(cat_file))
     {
-        if (isSubStr(line, "CAT|" + category_name))
+        existing = load_custom_dev_categories(player);
+        new_content = "";
+        foreach (cat in existing)
         {
-            found = true;
-            continue;
+            if (cat == category_name)
+            {
+                found = true;
+                continue;
+            }
+            if (cat != "")
+                new_content += cat + "\n";
         }
-        
-        if (isSubStr(line, "ITEM|" + category_name + "|"))
+        fw = fs_fopen(cat_file, "write");
+        if (isDefined(fw))
         {
-            found = true;
-            continue;
+            fs_write(fw, new_content);
+            fs_fclose(fw);
         }
-        
-        if (line != "")
-            new_content += line + "\n";
     }
-    
-    if (!found)
-        return false;
-        
-    file_write = fs_fopen(filename, "write");
-    if (isDefined(file_write))
+
+    // Also remove all items belonging to this category
+    if (fs_testfile(items_file))
     {
-        fs_write(file_write, new_content);
-        fs_fclose(file_write);
-        return true;
+        fr = fs_fopen(items_file, "read");
+        if (isDefined(fr))
+        {
+            raw = fs_read(fr, fs_length(fr));
+            fs_fclose(fr);
+            lines = strTok(raw, "\n");
+            new_items = "";
+            prefix = "ITEM|" + category_name + "|";
+            foreach (line in lines)
+            {
+                tline = trim_string(line);
+                if (tline == "" || isSubStr(tline, prefix))
+                    continue;
+                new_items += tline + "\n";
+            }
+            fw2 = fs_fopen(items_file, "write");
+            if (isDefined(fw2))
+            {
+                fs_write(fw2, new_items);
+                fs_fclose(fw2);
+            }
+        }
     }
-    
-    return false;
+
+    return found;
 }
 
 load_custom_dev_items(player, category_name)
 {
+    category_name = trim_string(category_name);
     player_guid = player getGuid();
-    filename = "scriptdata/dev_menu/" + player_guid + ".txt";
-    
+    map_name = get_corrected_map_name(getDvar("mapname"));
+    filename = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_items.txt";
+
     items = [];
-    
     if (!fs_testfile(filename))
         return items;
-        
+
     file = fs_fopen(filename, "read");
     if (!isDefined(file))
         return items;
-        
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
+
+    content = fs_read(file, fs_length(file));
     fs_fclose(file);
-    
+
     lines = strTok(content, "\n");
+    prefix = "ITEM|" + category_name + "|";
     foreach (line in lines)
     {
-        if (isSubStr(line, "ITEM|" + category_name + "|"))
+        tline = trim_string(line);
+        if (isSubStr(tline, prefix))
         {
-            parts = strTok(line, "|");
-            if (parts.size >= 3)
+            parts = strTok(tline, "|");
+            if (parts.size >= 3 && parts[1] == category_name)
             {
-                items[items.size] = parts[2];
+                if (parts.size >= 4 && parts[2] == "WPN")
+                    items[items.size] = "WPN|" + trim_string(parts[3]);
+                else
+                    items[items.size] = trim_string(parts[2]);
             }
         }
     }
-    
     return items;
 }
 
 save_custom_dev_item(player, category_name, function_key)
 {
+    category_name = trim_string(category_name);
+    function_key = trim_string(function_key);
     player_guid = player getGuid();
-    filename = "scriptdata/dev_menu/" + player_guid + ".txt";
-    
-    
+    map_name = get_corrected_map_name(getDvar("mapname"));
+    filename = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_items.txt";
+
     existing = load_custom_dev_items(player, category_name);
     foreach (item in existing)
     {
         if (item == function_key)
             return false;
     }
-    
+
     file = fs_fopen(filename, "append");
     if (!isDefined(file))
         return false;
-        
+
     fs_write(file, "ITEM|" + category_name + "|" + function_key + "\n");
     fs_fclose(file);
     return true;
@@ -3121,38 +1878,41 @@ save_custom_dev_item(player, category_name, function_key)
 
 remove_custom_dev_item_persistent(player, category_name, function_key)
 {
+    category_name = trim_string(category_name);
+    function_key = trim_string(function_key);
     player_guid = player getGuid();
-    filename = "scriptdata/dev_menu/" + player_guid + ".txt";
-    
+    map_name = get_corrected_map_name(getDvar("mapname"));
+    filename = "scriptdata/dev_menu/" + player_guid + "/" + map_name + "_dev_items.txt";
+
     if (!fs_testfile(filename))
         return false;
-        
+
     file_read = fs_fopen(filename, "read");
-    file_size = fs_length(file_read);
-    content = fs_read(file_read, file_size);
+    if (!isDefined(file_read))
+        return false;
+    content = fs_read(file_read, fs_length(file_read));
     fs_fclose(file_read);
-    
+
     lines = strTok(content, "\n");
     new_content = "";
     found = false;
-    
     target_line = "ITEM|" + category_name + "|" + function_key;
-    
+
     foreach (line in lines)
     {
-        if (line == target_line)
+        tline = trim_string(line);
+        if (tline == target_line)
         {
             found = true;
             continue;
         }
-        
-        if (line != "")
-            new_content += line + "\n";
+        if (tline != "")
+            new_content += tline + "\n";
     }
-    
+
     if (!found)
         return false;
-        
+
     file_write = fs_fopen(filename, "write");
     if (isDefined(file_write))
     {
@@ -3160,7 +1920,6 @@ remove_custom_dev_item_persistent(player, category_name, function_key)
         fs_fclose(file_write);
         return true;
     }
-    
     return false;
 }
 
@@ -3175,6 +1934,72 @@ save_menu_profile(player, profile_name)
         add_profile_to_manifest(player, profile_name);
     }
     return success;
+}
+
+create_clean_menu_profile(player, profile_name)
+{
+    player_guid = player getGuid();
+    filename = "scriptdata/profiles/" + player_guid + "/" + profile_name + ".txt";
+    
+    file = fs_fopen(filename, "write");
+    if (!isDefined(file))
+    {
+        player iPrintlnBold("^1Error: No se pudo crear el perfil");
+        return false;
+    }
+    
+    player_name = isDefined(player.name) && player.name != "" ? player.name : "Unknown Player";
+    lang_value = isDefined(player.langLEN) ? player.langLEN : 0;
+    lang_def_val = (isDefined(player.language_defined) && player.language_defined) ? "1" : "0";
+    dev_password = isDefined(player.dev_password) ? player.dev_password : "admin";
+    
+    fs_write(file, "================================\n");
+    fs_write(file, "CONFIGURACION DEL MENU\n");
+    fs_write(file, "================================\n");
+    fs_write(file, "Jugador: " + player_name + "\n");
+    fs_write(file, "GUID: " + player_guid + "\n");
+    fs_write(file, "Fecha/Hora: " + getTime() + "\n\n");
+    fs_write(file, "CONFIGURACION GUARDADA:\n");
+    fs_write(file, "language=" + lang_value + "\n");
+    fs_write(file, "language_defined=" + lang_def_val + "\n");
+    fs_write(file, "menu_style=5\n");
+    fs_write(file, "sector_style=0\n");
+    fs_write(file, "selector_style_index=14\n");
+    fs_write(file, "font_position_index=0\n");
+    fs_write(file, "font_animation=0\n");
+    fs_write(file, "transparency_index=0\n");
+    fs_write(file, "healthbar_zombie_bar_enabled=0\n");
+    fs_write(file, "menu_select_button_index=0\n");
+    fs_write(file, "menu_down_button_index=0\n");
+    fs_write(file, "menu_up_button_index=0\n");
+    fs_write(file, "menu_cancel_button_index=1\n");
+    fs_write(file, "menu_open_sound_index=1\n");
+    fs_write(file, "menu_close_sound_index=1\n");
+    fs_write(file, "menu_scroll_sound_index=1\n");
+    fs_write(file, "menu_select_sound_index=2\n");
+    fs_write(file, "custom_menu_width=175\n");
+    fs_write(file, "custom_menu_margin_x=0\n");
+    fs_write(file, "custom_menu_margin_y=40\n");
+    fs_write(file, "custom_menu_item_height=18\n");
+    fs_write(file, "custom_menu_header_height=24\n");
+    fs_write(file, "background_shader_index=-1\n");
+    fs_write(file, "header_shader_index=-1\n");
+    fs_write(file, "selection_shader_index=-1\n");
+    fs_write(file, "menu_glow_enabled=0\n");
+    fs_write(file, "dev_password=" + dev_password + "\n\n");
+    fs_write(file, "NIGHTMODE\n\n");
+    fs_write(file, "night_mode_enabled=0\n");
+    fs_write(file, "night_mode_filter=0\n");
+    fs_write(file, "night_mode_darkness=0\n");
+    fs_write(file, "fog_enabled=0\n\n");
+    fs_write(file, "PERKS\n\n");
+    fs_write(file, "perk_unlimited=0\n");
+    fs_write(file, "third_person=0\n");
+    fs_write(file, "show_coords=0\n");
+    
+    fs_fclose(file);
+    add_profile_to_manifest(player, profile_name);
+    return true;
 }
 
 save_menu_profile_selective(player, profile_name, save_settings, save_nightmode, save_map)
@@ -3322,6 +2147,48 @@ save_match_config(player, config_name, source_obj)
     
     if (isDefined(source_obj.start_perks))
         fs_write(file, "start_perks=" + source_obj.start_perks + "\n");
+
+    start_round = isDefined(source_obj.start_round) ? source_obj.start_round : 1;
+    cfg_godmode = (isDefined(source_obj.cfg_godmode) && source_obj.cfg_godmode) ? 1 : 0;
+    cfg_unlimited_ammo = (isDefined(source_obj.cfg_unlimited_ammo) && source_obj.cfg_unlimited_ammo) ? 1 : 0;
+    cfg_perk_unlimited = (isDefined(source_obj.cfg_perk_unlimited) && source_obj.cfg_perk_unlimited) ? 1 : 0;
+    cfg_speed_x2 = (isDefined(source_obj.cfg_speed_x2) && source_obj.cfg_speed_x2) ? 1 : 0;
+    cfg_timescale_idx = isDefined(source_obj.cfg_timescale_idx) ? source_obj.cfg_timescale_idx : 0;
+    cfg_zombie_speed_idx = isDefined(source_obj.cfg_zombie_speed_idx) ? source_obj.cfg_zombie_speed_idx : 0;
+    cfg_zombie_limit_idx = isDefined(source_obj.cfg_zombie_limit_idx) ? source_obj.cfg_zombie_limit_idx : 0;
+    cfg_zombie_delay_idx = isDefined(source_obj.cfg_zombie_delay_idx) ? source_obj.cfg_zombie_delay_idx : 0;
+    cfg_power_on = (isDefined(source_obj.cfg_power_on) && source_obj.cfg_power_on) ? 1 : 0;
+    cfg_doors_open = (isDefined(source_obj.cfg_doors_open) && source_obj.cfg_doors_open) ? 1 : 0;
+    cfg_debris_open = (isDefined(source_obj.cfg_debris_open) && source_obj.cfg_debris_open) ? 1 : 0;
+    cfg_bots_count = isDefined(source_obj.cfg_bots_count) ? source_obj.cfg_bots_count : 0;
+    cfg_bots_godmode = (isDefined(source_obj.cfg_bots_godmode) && source_obj.cfg_bots_godmode) ? 1 : 0;
+    cfg_bots_ai = (!isDefined(source_obj.cfg_bots_ai) || source_obj.cfg_bots_ai) ? 1 : 0;
+    cfg_fov = isDefined(source_obj.cfg_fov) ? source_obj.cfg_fov : 65;
+    cfg_third_person = (isDefined(source_obj.cfg_third_person) && source_obj.cfg_third_person) ? 1 : 0;
+    cfg_tpp_angle = isDefined(source_obj.cfg_tpp_angle) ? source_obj.cfg_tpp_angle : 0;
+    cfg_fog_disable = (isDefined(source_obj.cfg_fog_disable) && source_obj.cfg_fog_disable) ? 1 : 0;
+    cfg_visionset_idx = isDefined(source_obj.cfg_visionset_idx) ? source_obj.cfg_visionset_idx : 5;
+
+    fs_write(file, "start_round=" + start_round + "\n");
+    fs_write(file, "cfg_godmode=" + cfg_godmode + "\n");
+    fs_write(file, "cfg_unlimited_ammo=" + cfg_unlimited_ammo + "\n");
+    fs_write(file, "cfg_perk_unlimited=" + cfg_perk_unlimited + "\n");
+    fs_write(file, "cfg_speed_x2=" + cfg_speed_x2 + "\n");
+    fs_write(file, "cfg_timescale_idx=" + cfg_timescale_idx + "\n");
+    fs_write(file, "cfg_zombie_speed_idx=" + cfg_zombie_speed_idx + "\n");
+    fs_write(file, "cfg_zombie_limit_idx=" + cfg_zombie_limit_idx + "\n");
+    fs_write(file, "cfg_zombie_delay_idx=" + cfg_zombie_delay_idx + "\n");
+    fs_write(file, "cfg_power_on=" + cfg_power_on + "\n");
+    fs_write(file, "cfg_doors_open=" + cfg_doors_open + "\n");
+    fs_write(file, "cfg_debris_open=" + cfg_debris_open + "\n");
+    fs_write(file, "cfg_bots_count=" + cfg_bots_count + "\n");
+    fs_write(file, "cfg_bots_godmode=" + cfg_bots_godmode + "\n");
+    fs_write(file, "cfg_bots_ai=" + cfg_bots_ai + "\n");
+    fs_write(file, "cfg_fov=" + cfg_fov + "\n");
+    fs_write(file, "cfg_third_person=" + cfg_third_person + "\n");
+    fs_write(file, "cfg_tpp_angle=" + cfg_tpp_angle + "\n");
+    fs_write(file, "cfg_fog_disable=" + cfg_fog_disable + "\n");
+    fs_write(file, "cfg_visionset_idx=" + cfg_visionset_idx + "\n");
     
     fs_fclose(file);
     add_match_config_to_manifest(player, config_name);
@@ -3401,6 +2268,26 @@ load_match_config(player, config_name, apply_now)
                     else if (key == "starting_score") target.score = val;
                     else if (key == "box_cost") target.box_cost = val;
                     else if (key == "start_weapon_camo") target.start_weapon_camo = val;
+                    else if (key == "start_round") target.start_round = val;
+                    else if (key == "cfg_godmode") target.cfg_godmode = (val == 1);
+                    else if (key == "cfg_unlimited_ammo") target.cfg_unlimited_ammo = (val == 1);
+                    else if (key == "cfg_perk_unlimited") target.cfg_perk_unlimited = (val == 1);
+                    else if (key == "cfg_speed_x2") target.cfg_speed_x2 = (val == 1);
+                    else if (key == "cfg_timescale_idx") target.cfg_timescale_idx = val;
+                    else if (key == "cfg_zombie_speed_idx") target.cfg_zombie_speed_idx = val;
+                    else if (key == "cfg_zombie_limit_idx") target.cfg_zombie_limit_idx = val;
+                    else if (key == "cfg_zombie_delay_idx") target.cfg_zombie_delay_idx = val;
+                    else if (key == "cfg_power_on") target.cfg_power_on = (val == 1);
+                    else if (key == "cfg_doors_open") target.cfg_doors_open = (val == 1);
+                    else if (key == "cfg_debris_open") target.cfg_debris_open = (val == 1);
+                    else if (key == "cfg_bots_count") target.cfg_bots_count = val;
+                    else if (key == "cfg_bots_godmode") target.cfg_bots_godmode = (val == 1);
+                    else if (key == "cfg_bots_ai") target.cfg_bots_ai = (val == 1);
+                    else if (key == "cfg_fov") target.cfg_fov = val;
+                    else if (key == "cfg_third_person") target.cfg_third_person = (val == 1);
+                    else if (key == "cfg_tpp_angle") target.cfg_tpp_angle = val;
+                    else if (key == "cfg_fog_disable") target.cfg_fog_disable = (val == 1);
+                    else if (key == "cfg_visionset_idx") target.cfg_visionset_idx = val;
                 }
                 
                 
@@ -3417,32 +2304,28 @@ load_match_config(player, config_name, apply_now)
     {
         
         player.current_match_config_name = config_name;
-        
-        
         player thread apply_match_config_settings();
     }
-    
+
     return true;
 }
 
 apply_match_config_settings()
 {
     self endon("disconnect");
-    
-    
-    if (isDefined(self.maxhealth))
+
+    if (isDefined(self.maxhealth) && self.maxhealth >= 1)
     {
         self setMaxHealth(self.maxhealth);
         self.health = self.maxhealth;
     }
-    
-    if (isDefined(self.score))
+
+    if (isDefined(self.score) && self.score >= 0)
     {
-        
+        self.pers["score"] = self.score;
     }
-    
-    
-    if (isDefined(self.box_cost))
+
+    if (isDefined(self.box_cost) && self.box_cost >= 0)
     {
         level.zombie_treasure_chest_cost = self.box_cost;
         if (isDefined(level.chests))
@@ -3454,66 +2337,185 @@ apply_match_config_settings()
             }
         }
     }
-    
-    
-    if (isDefined(self.start_weapon))
+
+    if (isDefined(self.start_weapon) && self.start_weapon != "")
     {
         self takeAllWeapons();
-        
         weapon_to_give = self.start_weapon;
-        
-        
+
         if (weapon_to_give == "random")
         {
-             
-             
-             if (isDefined(level.weaponList) && level.weaponList.size > 0)
-             {
-                 rand_idx = randomInt(level.weaponList.size);
-                 
-                 
-                 
-                 
-                 
-                 weapon_to_give = level.weaponList[rand_idx];
-                 if (!isDefined(weapon_to_give)) weapon_to_give = level.weaponList[0]; 
-             }
-             else
-             {
-                 weapon_to_give = "m1911_zm"; 
-             }
+            if (isDefined(level.weaponList) && level.weaponList.size > 0)
+            {
+                rand_idx = randomInt(level.weaponList.size);
+                weapon_to_give = level.weaponList[rand_idx];
+                if (!isDefined(weapon_to_give)) weapon_to_give = level.weaponList[0];
+            }
+            else
+            {
+                weapon_to_give = "m1911_zm";
+            }
         }
-        
+
         self giveWeapon(weapon_to_give);
-        
+        self switchToWeapon(weapon_to_give);
+
         if (isDefined(self.start_weapon_upgraded) && self.start_weapon_upgraded)
         {
-             self thread scripts\zm\weapon::Upgrade_arma(weapon_to_give);
+            wait 0.1;
+            self thread scripts\zm\weapon::Upgrade_arma(weapon_to_give);
         }
-        
-        self switchToWeapon(weapon_to_give);
-        
-        
+
         if (isDefined(self.start_weapon_camo))
         {
-             
-             
-             
-             
-             wait 0.1;
-             self thread scripts\zm\weapon::apply_weapon_camo(self.start_weapon_camo);
+            wait 0.15;
+            self thread scripts\zm\weapon::apply_weapon_camo(self.start_weapon_camo);
         }
-        
+
         self giveMaxAmmo(weapon_to_give);
     }
-    
-    
+
     if (isDefined(self.start_perks) && self.start_perks != "")
     {
-        
-        
         self thread apply_start_perks_sequence();
     }
+
+    if (isDefined(self.cfg_godmode) && self.cfg_godmode)
+    {
+        if (!isDefined(self.godmode_enabled) || !self.godmode_enabled)
+            self thread scripts\zm\funciones\funciones_player::toggle_godmode();
+    }
+    if (isDefined(self.cfg_unlimited_ammo) && self.cfg_unlimited_ammo)
+    {
+        if (!isDefined(self.unlimited_ammo) || !self.unlimited_ammo)
+            self thread scripts\zm\funciones\funciones_player::toggle_unlimited_ammo();
+    }
+    if (isDefined(self.cfg_perk_unlimited) && self.cfg_perk_unlimited)
+    {
+        if (!isDefined(self.perk_unlimite_active) || !self.perk_unlimite_active)
+            self thread scripts\zm\funciones\funciones_player::toggle_perk_unlimite();
+    }
+    if (isDefined(self.cfg_speed_x2) && self.cfg_speed_x2)
+    {
+        if (!isDefined(self.speed_boost_enabled) || !self.speed_boost_enabled)
+            self thread scripts\zm\funciones\funciones_player::toggle_speed();
+    }
+
+    if (isDefined(self.cfg_timescale_idx) && self.cfg_timescale_idx > 0)
+    {
+        ts_scales = [];
+        ts_scales[0] = 1.0; ts_scales[1] = 1.5; ts_scales[2] = 2.0; ts_scales[3] = 0.5; ts_scales[4] = 0.25;
+        if (self.cfg_timescale_idx < ts_scales.size)
+        {
+            self.timescale_index = self.cfg_timescale_idx;
+            setDvar("timescale", ts_scales[self.cfg_timescale_idx]);
+        }
+    }
+
+    if (isDefined(self.cfg_zombie_speed_idx) && self.cfg_zombie_speed_idx > 0)
+    {
+        spd_cycles = [];
+        spd_cycles[1] = "run";
+        spd_cycles[2] = "sprint";
+        spd_cycles[3] = "super_sprint";
+        spd_cycles[4] = "walk";
+        if (isDefined(spd_cycles[self.cfg_zombie_speed_idx]))
+        {
+            level.cfg_forced_zombie_speed = spd_cycles[self.cfg_zombie_speed_idx];
+            zombies = getAIArray("axis");
+            foreach (z in zombies)
+            {
+                if (isDefined(z) && isAlive(z))
+                    z maps\mp\zombies\_zm_utility::set_zombie_run_cycle(spd_cycles[self.cfg_zombie_speed_idx]);
+            }
+        }
+    }
+
+    if (isDefined(self.cfg_zombie_limit_idx) && self.cfg_zombie_limit_idx > 0)
+    {
+        limits = [];
+        limits[1] = 6; limits[2] = 12; limits[3] = 24; limits[4] = 32; limits[5] = 48; limits[6] = 64;
+        if (isDefined(limits[self.cfg_zombie_limit_idx]))
+        {
+            level.zombie_ai_limit = limits[self.cfg_zombie_limit_idx];
+            level.zombie_actor_limit = limits[self.cfg_zombie_limit_idx];
+        }
+    }
+
+    if (isDefined(self.cfg_zombie_delay_idx) && self.cfg_zombie_delay_idx > 0)
+    {
+        delays = [];
+        delays[1] = 2.0; delays[2] = 1.0; delays[3] = 0.5; delays[4] = 0.1; delays[5] = 5.0; delays[6] = 10.0;
+        if (isDefined(delays[self.cfg_zombie_delay_idx]) && isDefined(level.zombie_vars))
+            level.zombie_vars["zombie_spawn_delay"] = delays[self.cfg_zombie_delay_idx];
+    }
+
+    if (isDefined(self.cfg_power_on) && self.cfg_power_on)
+        self thread scripts\zm\funciones\funciones_world::activate_map_power();
+    if (isDefined(self.cfg_doors_open) && self.cfg_doors_open)
+        self thread scripts\zm\funciones\funciones_world::open_all_doors();
+    if (isDefined(self.cfg_debris_open) && self.cfg_debris_open)
+        self thread scripts\zm\funciones\funciones_world::open_all_debris();
+
+    if (isDefined(self.start_round) && self.start_round > 1 && isDefined(level.round_number) && self.start_round != level.round_number)
+    {
+        self thread scripts\zm\funciones\funciones_zombies::zombiekill();
+        level.round_number = self.start_round - 1;
+        self playsound("zmb_round_change");
+        self thread scripts\zm\funciones\funciones_zombies::show_round_change_message(self.start_round);
+    }
+
+    if (isDefined(self.cfg_bots_godmode))
+        level.hd_bots_godmode = self.cfg_bots_godmode;
+    if (isDefined(self.cfg_bots_ai))
+        level.hd_bots_ai_enabled = self.cfg_bots_ai;
+
+    if (isDefined(self.cfg_bots_count) && self.cfg_bots_count > 0)
+    {
+        existing_bots = scripts\zm\funciones\funciones_bots::_get_active_bots();
+        to_spawn = self.cfg_bots_count - existing_bots.size;
+        for (b_i = 0; b_i < to_spawn; b_i++)
+        {
+            self thread scripts\zm\funciones\funciones_bots::spawn_bot_action(true);
+            wait 0.25;
+        }
+    }
+
+    if (isDefined(self.cfg_fov) && self.cfg_fov >= 65)
+    {
+        self scripts\zm\funciones\funciones_player::apply_player_fov(self.cfg_fov);
+    }
+
+    if (isDefined(self.cfg_tpp_angle))
+    {
+        self.hd_tpp_angle = self.cfg_tpp_angle;
+        self setClientThirdPersonAngle(self.cfg_tpp_angle);
+    }
+
+    if (isDefined(self.cfg_third_person))
+    {
+        self.TPP = self.cfg_third_person;
+        self setClientDvar("cg_thirdPerson", self.cfg_third_person ? "1" : "0");
+    }
+
+    if (isDefined(self.cfg_fog_disable))
+    {
+        self.fog_enabled = !self.cfg_fog_disable;
+        self scripts\zm\night_mode::_apply_fog_state(self.cfg_fog_disable);
+    }
+
+    if (isDefined(self.cfg_visionset_idx) && self.cfg_visionset_idx != 5)
+    {
+        self.visionset_index = self.cfg_visionset_idx;
+        entries = scripts\zm\funciones\funciones_world::_visionset_entries();
+        if (self.cfg_visionset_idx >= 0 && self.cfg_visionset_idx < entries.size)
+            visionSetNaked(entries[self.cfg_visionset_idx].name, 0.5);
+    }
+
+    if (isDefined(self.current_match_config_name) && self.current_match_config_name != "")
+        self.hd_loaded_missions = load_custom_missions(self, self.current_match_config_name);
+    else
+        self.hd_loaded_missions = [];
 }
 
 apply_match_config_from_temp(player)
@@ -3529,6 +2531,26 @@ apply_match_config_from_temp(player)
     if (isDefined(t.start_weapon_upgraded)) player.start_weapon_upgraded = t.start_weapon_upgraded;
     if (isDefined(t.start_weapon_camo)) player.start_weapon_camo = t.start_weapon_camo;
     if (isDefined(t.start_perks)) player.start_perks = t.start_perks;
+    if (isDefined(t.start_round)) player.start_round = t.start_round;
+    if (isDefined(t.cfg_godmode)) player.cfg_godmode = t.cfg_godmode;
+    if (isDefined(t.cfg_unlimited_ammo)) player.cfg_unlimited_ammo = t.cfg_unlimited_ammo;
+    if (isDefined(t.cfg_perk_unlimited)) player.cfg_perk_unlimited = t.cfg_perk_unlimited;
+    if (isDefined(t.cfg_speed_x2)) player.cfg_speed_x2 = t.cfg_speed_x2;
+    if (isDefined(t.cfg_timescale_idx)) player.cfg_timescale_idx = t.cfg_timescale_idx;
+    if (isDefined(t.cfg_zombie_speed_idx)) player.cfg_zombie_speed_idx = t.cfg_zombie_speed_idx;
+    if (isDefined(t.cfg_zombie_limit_idx)) player.cfg_zombie_limit_idx = t.cfg_zombie_limit_idx;
+    if (isDefined(t.cfg_zombie_delay_idx)) player.cfg_zombie_delay_idx = t.cfg_zombie_delay_idx;
+    if (isDefined(t.cfg_power_on)) player.cfg_power_on = t.cfg_power_on;
+    if (isDefined(t.cfg_doors_open)) player.cfg_doors_open = t.cfg_doors_open;
+    if (isDefined(t.cfg_debris_open)) player.cfg_debris_open = t.cfg_debris_open;
+    if (isDefined(t.cfg_bots_count)) player.cfg_bots_count = t.cfg_bots_count;
+    if (isDefined(t.cfg_bots_godmode)) player.cfg_bots_godmode = t.cfg_bots_godmode;
+    if (isDefined(t.cfg_bots_ai)) player.cfg_bots_ai = t.cfg_bots_ai;
+    if (isDefined(t.cfg_fov)) player.cfg_fov = t.cfg_fov;
+    if (isDefined(t.cfg_third_person)) player.cfg_third_person = t.cfg_third_person;
+    if (isDefined(t.cfg_tpp_angle)) player.cfg_tpp_angle = t.cfg_tpp_angle;
+    if (isDefined(t.cfg_fog_disable)) player.cfg_fog_disable = t.cfg_fog_disable;
+    if (isDefined(t.cfg_visionset_idx)) player.cfg_visionset_idx = t.cfg_visionset_idx;
     
     
     
@@ -3587,68 +2609,53 @@ apply_start_perks_sequence()
 get_player_match_configs(player)
 {
     player_guid = player getGuid();
+    map_name = get_corrected_map_name(getDvar("mapname"));
     dir = "scriptdata/config_gods/" + player_guid;
-    manifest = dir + "/manifest.txt";
-    
+    manifest = dir + "/" + map_name + "_manifest.txt";
+
     if (!fs_testfile(manifest))
         return [];
-        
+
     file = fs_fopen(manifest, "read");
-    file_size = fs_length(file);
-    content = fs_read(file, file_size);
+    if (!isDefined(file))
+        return [];
+    content = fs_read(file, fs_length(file));
     fs_fclose(file);
-    
-    current_map = getDvar("ui_zm_mapstartlocation");
+
     all_configs = strTok(content, "\n");
     filtered_configs = [];
-    
-    foreach (config_name in all_configs)
+
+    foreach (raw_name in all_configs)
     {
+        config_name = trim_string(raw_name);
         if (config_name == "")
             continue;
-            
-        config_file = dir + "/" + config_name + ".txt";
+
+        config_file = dir + "/" + map_name + "_" + config_name + ".txt";
         if (fs_testfile(config_file))
-        {
-            cfg_file = fs_fopen(config_file, "read");
-            cfg_size = fs_length(cfg_file);
-            cfg_content = fs_read(cfg_file, cfg_size);
-            fs_fclose(cfg_file);
-            
-            config_map = "";
-            lines = strTok(cfg_content, "\n");
-            foreach (line in lines)
-            {
-                if (isSubStr(line, "map="))
-                {
-                    config_map = getSubStr(line, 4);
-                    break;
-                }
-            }
-            
-            if (config_map == "" || config_map == current_map)
-            {
-                filtered_configs[filtered_configs.size] = config_name;
-            }
-        }
+            filtered_configs[filtered_configs.size] = config_name;
     }
-    
+
     return filtered_configs;
 }
 
 add_match_config_to_manifest(player, config_name)
 {
+    config_name = trim_string(config_name);
+    if (config_name == "") return;
+
     player_guid = player getGuid();
+    map_name = get_corrected_map_name(getDvar("mapname"));
     dir = "scriptdata/config_gods/" + player_guid;
-    manifest = dir + "/manifest.txt";
-    
+    manifest = dir + "/" + map_name + "_manifest.txt";
+
     configs = get_player_match_configs(player);
     foreach (cfg in configs)
     {
         if (cfg == config_name)
             return;
     }
-    
+
     file = fs_fopen(manifest, "append");
     if (isDefined(file))
     {
@@ -3659,19 +2666,16 @@ add_match_config_to_manifest(player, config_name)
 
 delete_match_config(player, config_name)
 {
+    config_name = trim_string(config_name);
     player_guid = player getGuid();
     map_name = get_corrected_map_name(getDvar("mapname"));
     dir = "scriptdata/config_gods/" + player_guid;
-    filename = dir + "/" + map_name + "_" + config_name + ".txt";
-    manifest = dir + "/manifest.txt";
-    
-    
-    
-    
+    manifest = dir + "/" + map_name + "_manifest.txt";
+
     configs = get_player_match_configs(player);
     new_content = "";
     found = false;
-    
+
     foreach (cfg in configs)
     {
         if (cfg == config_name)
@@ -3682,10 +2686,10 @@ delete_match_config(player, config_name)
         if (cfg != "")
             new_content += cfg + "\n";
     }
-    
+
     if (!found)
         return false;
-        
+
     file = fs_fopen(manifest, "write");
     if (isDefined(file))
     {
@@ -3708,4 +2712,213 @@ trim_string(str)
         str = getSubStr(str, 0, str.size - 1);
         
     return str;
+}
+
+// ============================================================
+// CUSTOM MISSIONS PERSISTENCE (STATS-BASED)
+// ============================================================
+_missions_filename(player, config_name)
+{
+    guid = player getGuid();
+    if (isDefined(config_name) && config_name != "")
+    {
+        map_name = get_corrected_map_name(getDvar("mapname"));
+        return "scriptdata/missions/" + guid + "/" + map_name + "_" + config_name + ".txt";
+    }
+    return "scriptdata/missions/" + guid + "/missions.txt";
+}
+
+load_custom_missions(player, config_name)
+{
+    missions = [];
+    if (!isDefined(player))
+        return missions;
+
+    filename = _missions_filename(player, config_name);
+    if (!fs_testfile(filename))
+        return missions;
+
+    file = fs_fopen(filename, "read");
+    if (!isDefined(file))
+        return missions;
+
+    size = fs_length(file);
+    content = fs_read(file, size);
+    fs_fclose(file);
+
+    lines = strTok(content, "\n");
+    foreach (line in lines)
+    {
+        line = trim_string(line);
+        if (line == "")
+            continue;
+        parts = strTok(line, "|");
+        if (parts.size >= 5)
+        {
+            m = spawnStruct();
+            m.group     = trim_string(parts[0]);
+            m.stat_key  = trim_string(parts[1]);
+            m.stat_lbl  = trim_string(parts[2]);
+            m.target    = int(parts[3]);
+            m.reward    = int(parts[4]);
+            if (m.target < 1) m.target = 1;
+            if (m.reward < 0) m.reward = 0;
+            if (m.reward > 1000000) m.reward = 1000000;
+            missions[missions.size] = m;
+        }
+    }
+    return missions;
+}
+
+save_custom_missions(player, missions, config_name)
+{
+    if (!isDefined(player) || !isDefined(missions))
+        return false;
+
+    filename = _missions_filename(player, config_name);
+    file = fs_fopen(filename, "write");
+    if (!isDefined(file))
+        return false;
+
+    foreach (m in missions)
+    {
+        if (!isDefined(m) || !isDefined(m.stat_key))
+            continue;
+        grp = isDefined(m.group) && m.group != "" ? m.group : "General";
+        lbl = isDefined(m.stat_lbl) && m.stat_lbl != "" ? m.stat_lbl : m.stat_key;
+        tgt = isDefined(m.target) && m.target > 0 ? m.target : 1;
+        rew = isDefined(m.reward) && m.reward >= 0 ? m.reward : 0;
+        fs_write(file, grp + "|" + m.stat_key + "|" + lbl + "|" + tgt + "|" + rew + "\n");
+    }
+    fs_fclose(file);
+    return true;
+}
+
+save_custom_mission_entry(player, mission, edit_idx, config_name)
+{
+    if (isDefined(mission) && isDefined(mission.group) && mission.group != "")
+        save_custom_mission_group(player, mission.group);
+    missions = load_custom_missions(player, config_name);
+    if (isDefined(edit_idx) && edit_idx >= 0 && edit_idx < missions.size)
+        missions[edit_idx] = mission;
+    else
+        missions[missions.size] = mission;
+    ok = save_custom_missions(player, missions, config_name);
+    if (ok && isDefined(player.current_match_config_name) && isDefined(config_name) && player.current_match_config_name == config_name)
+        player.hd_loaded_missions = missions;
+    return ok;
+}
+
+_is_preset_mission_group(grp)
+{
+    presets = array("General", "Combate", "Supervivencia", "Caja y PaP", "Powerups", "Perks", "Personalizado", "Equipamiento", "Mapa Especifico");
+    foreach (p in presets)
+    {
+        if (p == grp)
+            return true;
+    }
+    return false;
+}
+
+_add_unique_group(list, grp)
+{
+    if (!isDefined(grp))
+        return list;
+    grp = trim_string(grp);
+    if (grp == "" || _is_preset_mission_group(grp))
+        return list;
+    foreach (existing in list)
+    {
+        if (existing == grp)
+            return list;
+    }
+    list[list.size] = grp;
+    return list;
+}
+
+load_custom_mission_groups(player, config_name)
+{
+    groups = [];
+    if (!isDefined(player))
+        return groups;
+
+    guid = player getGuid();
+    filename = "scriptdata/missions/" + guid + "/groups.txt";
+    if (fs_testfile(filename))
+    {
+        file = fs_fopen(filename, "read");
+        if (isDefined(file))
+        {
+            size = fs_length(file);
+            content = fs_read(file, size);
+            fs_fclose(file);
+            lines = strTok(content, "\n");
+            foreach (line in lines)
+                groups = _add_unique_group(groups, line);
+        }
+    }
+
+    global_missions = load_custom_missions(player, "");
+    foreach (m in global_missions)
+    {
+        if (isDefined(m) && isDefined(m.group))
+            groups = _add_unique_group(groups, m.group);
+    }
+
+    if (isDefined(config_name) && config_name != "")
+    {
+        cfg_missions = load_custom_missions(player, config_name);
+        foreach (m in cfg_missions)
+        {
+            if (isDefined(m) && isDefined(m.group))
+                groups = _add_unique_group(groups, m.group);
+        }
+    }
+
+    return groups;
+}
+
+save_custom_mission_group(player, grp)
+{
+    if (!isDefined(player) || !isDefined(grp))
+        return false;
+    grp = trim_string(grp);
+    if (grp == "" || _is_preset_mission_group(grp))
+        return false;
+
+    groups = load_custom_mission_groups(player, "");
+    foreach (g in groups)
+    {
+        if (g == grp)
+            return true;
+    }
+    groups[groups.size] = grp;
+
+    guid = player getGuid();
+    filename = "scriptdata/missions/" + guid + "/groups.txt";
+    file = fs_fopen(filename, "write");
+    if (!isDefined(file))
+        return false;
+    foreach (g in groups)
+        fs_write(file, g + "\n");
+    fs_fclose(file);
+    return true;
+}
+
+delete_custom_mission_entry(player, del_idx, config_name)
+{
+    missions = load_custom_missions(player, config_name);
+    if (del_idx < 0 || del_idx >= missions.size)
+        return false;
+
+    new_list = [];
+    for (i = 0; i < missions.size; i++)
+    {
+        if (i != del_idx)
+            new_list[new_list.size] = missions[i];
+    }
+    ok = save_custom_missions(player, new_list, config_name);
+    if (ok && isDefined(player.current_match_config_name) && isDefined(config_name) && player.current_match_config_name == config_name)
+        player.hd_loaded_missions = new_list;
+    return ok;
 }

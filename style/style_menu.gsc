@@ -4,7 +4,9 @@
 #include maps\mp\_utility;
 #include common_scripts\utility;
 #include maps\mp\gametypes_zm\_hud_util;
-#include scripts\zm\style_transparecy;
+#include scripts\zm\style\style_transparecy;
+#include scripts\zm\style\style_shaders_menu;
+#include scripts\zm\style\style_font_position;
 
 
 init()
@@ -328,7 +330,7 @@ apply_menu_style(menu, style_index)
     
     if (isDefined(menu.user) && isDefined(menu.user.transparency_index) && menu.user.transparency_index > 0)
     {
-        menu = scripts\zm\style_transparecy::apply_transparency(menu, menu.user.transparency_index);
+        menu = scripts\zm\style\style_transparecy::apply_transparency(menu, menu.user.transparency_index);
     }
 
     
@@ -342,207 +344,9 @@ get_style_name(style_index, lang_index)
 {
     if (!isDefined(lang_index))
         lang_index = 0;
-        
-    if (lang_index == 0) 
-    {
-        switch(style_index)
-        {
-            case 0: return "Azul Moderno";
-            case 1: return "Clásico";
-            case 2: return "Zombie";
-            case 3: return "Minimalista";
-            case 4: return "Neón";
-            case 5: return "Modo Oscuro";
-            case 6: return "Militar";
-            case 7: return "Arcoíris";
-            
-            case 8: return "Futurista";
-            case 9: return "Elegante";
-            case 10: return "Cyberpunk";
-            case 11: return "Aqua";
-            
-            case 12: return "Arcade Retro";
-            case 13: return "Hielo Polar";
-            case 14: return "Infierno";
-            case 15: return "Naturaleza";
-            case 16: return "Halloween";
-            case 17: return "Navidad";
-            
-            case 18: return "Galaxia";
-            case 19: return "Tropical";
-            case 20: return "Metal";
-            case 21: return "Vampiro";
-            case 22: return "Tóxico";
-            case 23: return "Pastel";
-            
-            case 24: return "Desierto";
-            case 25: return "Océano Profundo";
-            case 26: return "Nuclear";
-            case 27: return "Oro Elite";
-            case 28: return "Congelado";
-            case 29: return "TV Retro";
-            
-            case 30: return "Atardecer";
-            case 31: return "Matrix";
-            case 32: return "Steampunk";
-            case 33: return "Luna Sangrienta";
-            case 34: return "Synthwave";
-            case 35: return "Cómic";
-            
-            case 36: return "Pixel Art";
-            case 37: return "Grafiti";
-            case 38: return "Vaporwave";
-            case 39: return "Bosque Encantado";
-            case 40: return "Egipto Antiguo";
-            case 41: return "Neón Retro";
-            case 42: return "Holograma";
-            
-            case 43: return "Cristal Vidrio";
-            case 44: return "Terciopelo Negro";
-            case 45: return "Aurora Boreal";
-            case 46: return "Mármol Lujo";
-            case 47: return "Neón Ciudad";
-            case 48: return "Flor Sakura";
-            case 49: return "Espacio Profundo";
-            case 50: return "Arrecife Coral";
-            case 51: return "Púrpura Real";
-            case 52: return "Gradiente Amanecer";
-            
-            case 53: return "Plano Azul";
-            case 54: return "Terminal Ámbar";
-            case 55: return "Monocromo";
-            case 56: return "Pergamino";
-            case 57: return "Grafito";
-            case 58: return "Expreso";
-            case 59: return "Lila";
-            case 60: return "Menta";
-            case 61: return "Rojo Imperial";
-            case 62: return "Oro Blanco";
-            case 63: return "Tormenta";
-            case 64: return "Algodón de Azúcar";
-            case 65: return "Violeta Medianoche";
-            case 66: return "Rayo de Sol";
-            case 67: return "Titanio";
-            
-            case 68: return "Ciudad Esmeralda";
-            case 69: return "Rojo Rubí";
-            case 70: return "Azul Zafiro";
-            case 71: return "Obsidiana";
-            case 72: return "Perla";
-            case 73: return "Fibra de Carbono";
-            case 74: return "Magma";
-            case 75: return "Glitch";
-            case 76: return "Biohazard";
-            case 77: return "Radiactivo";
-            case 78: return "Vacío";
-            case 79: return "Zen";
-            case 80: return "Nórdico";
-            case 81: return "Llamarada Solar";
-            case 82: return "Nebulosa";
-            
-            default: return "Desconocido";
-        }
-    }
-    else 
-    {
-        switch(style_index)
-        {
-            case 0: return "Modern Blue";
-            case 1: return "Classic";
-            case 2: return "Zombie";
-            case 3: return "Minimalist";
-            case 4: return "Neon";
-            case 5: return "Dark Mode";
-            case 6: return "Military";
-            case 7: return "Rainbow";
-            
-            case 8: return "Futuristic";
-            case 9: return "Elegant";
-            case 10: return "Cyberpunk";
-            case 11: return "Aqua";
-            
-            case 12: return "Retro Arcade";
-            case 13: return "Polar Ice";
-            case 14: return "Inferno";
-            case 15: return "Nature";
-            case 16: return "Halloween";
-            case 17: return "Christmas";
-            
-            case 18: return "Galaxy";
-            case 19: return "Tropical";
-            case 20: return "Metal";
-            case 21: return "Vampire";
-            case 22: return "Toxic";
-            case 23: return "Pastel";
-            
-            case 24: return "Desert";
-            case 25: return "Ocean Deep";
-            case 26: return "Nuke";
-            case 27: return "Gold Elite";
-            case 28: return "Frozen";
-            case 29: return "Retro TV";
-            
-            case 30: return "Sunset";
-            case 31: return "Matrix";
-            case 32: return "Steampunk";
-            case 33: return "Blood Moon";
-            case 34: return "Synthwave";
-            case 35: return "Comic";
-            
-            case 36: return "Pixel Art";
-            case 37: return "Graffiti";
-            case 38: return "Vaporwave";
-            case 39: return "Enchanted Forest";
-            case 40: return "Ancient Egypt";
-            case 41: return "Neon Retro";
-            case 42: return "Hologram";
-            
-            case 43: return "Crystal Glass";
-            case 44: return "Velvet Noir";
-            case 45: return "Aurora Borealis";
-            case 46: return "Marble Luxe";
-            case 47: return "Neon City";
-            case 48: return "Sakura Blossom";
-            case 49: return "Deep Space";
-            case 50: return "Coral Reef";
-            case 51: return "Royal Purple";
-            case 52: return "Sunrise Gradient";
-            
-            case 53: return "Blueprint";
-            case 54: return "Amber Terminal";
-            case 55: return "Monochrome";
-            case 56: return "Parchment";
-            case 57: return "Graphite";
-            case 58: return "Espresso";
-            case 59: return "Lilac";
-            case 60: return "Mint";
-            case 61: return "Imperial Red";
-            case 62: return "White Gold";
-            case 63: return "Storm";
-            case 64: return "Cotton Candy";
-            case 65: return "Midnight Violet";
-            case 66: return "Sunburst";
-            case 67: return "Titanium";
-            
-            case 68: return "Emerald City";
-            case 69: return "Ruby Red";
-            case 70: return "Sapphire Blue";
-            case 71: return "Obsidian";
-            case 72: return "Pearl";
-            case 73: return "Carbon Fiber";
-            case 74: return "Magma";
-            case 75: return "Glitch";
-            case 76: return "Biohazard";
-            case 77: return "Radioactive";
-            case 78: return "Void";
-            case 79: return "Zen";
-            case 80: return "Nordic";
-            case 81: return "Solar Flare";
-            case 82: return "Nebula";
-            
-            default: return "Unknown";
-        }
-    }
+    if (style_index >= 0 && style_index <= 82)
+        return scripts\zm\lang\lang::tr_lang("st_menu_" + style_index, lang_index);
+    return scripts\zm\lang\lang::tr_lang("st_unknown", lang_index);
 }
 
 
@@ -822,7 +626,7 @@ rainbow_effect(menu)
         
         if (isDefined(menu.title_text))
         {
-            hide_title = scripts\zm\style_shaders_menu::should_hide_title_for_logo_shader(menu.user);
+            hide_title = scripts\zm\style\style_shaders_menu::should_hide_title_for_logo_shader(menu.user);
             menu.title_text.alpha = hide_title ? 0 : 1;
         }
 
@@ -982,7 +786,7 @@ update_menu_visuals(menu)
     menu.title_text.color = menu.title_color;
 
     
-    hide_title = scripts\zm\style_shaders_menu::should_hide_title_for_logo_shader(menu.user);
+    hide_title = scripts\zm\style\style_shaders_menu::should_hide_title_for_logo_shader(menu.user);
     menu.title_text.alpha = hide_title ? 0 : 1;
     menu.title_text.sort = 2;
 
@@ -1042,7 +846,7 @@ update_menu_visuals(menu)
     
     if (isDefined(menu.font_position_index) && menu.font_position_index > 0)
     {
-        menu = scripts\zm\style_font_position::update_menu_visuals_with_position(menu);
+        menu = scripts\zm\style\style_font_position::update_menu_visuals_with_position(menu);
     }
 
     

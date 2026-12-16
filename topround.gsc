@@ -3,6 +3,7 @@
 #include maps\mp_utility;
 #include common_scripts\utility;
 #include scripts\zm\sqllocal;
+#include scripts\zm\stats_local;
 
 
 
@@ -27,7 +28,7 @@ TopRound()
     {
         if (isDefined(player) && isPlayer(player))
         {
-            scripts\zm\sqllocal::init_weapon_tracking(player);
+            scripts\zm\stats_local::init_weapon_tracking(player);
         }
     }
     
@@ -53,7 +54,7 @@ monitor_new_players()
         if (isDefined(player) && isPlayer(player))
         {
             player waittill("spawned_player");
-            scripts\zm\sqllocal::init_weapon_tracking(player);
+            scripts\zm\stats_local::init_weapon_tracking(player);
         }
     }
 }
@@ -123,69 +124,38 @@ process_single_player_stats(current_map, round_reached)
     total_score = isDefined(self.score) ? self.score : 0;
 
     
-    round_result = scripts\zm\sqllocal::check_round_result(self, current_map, round_reached);
+    round_result = scripts\zm\stats_local::check_round_result(self, current_map, round_reached);
 
     
-    scripts\zm\sqllocal::save_player_round_data(self, current_map, round_reached, kills, headshots, revives, downs, total_score);
+    scripts\zm\stats_local::save_player_round_data(self, current_map, round_reached, kills, headshots, revives, downs, total_score);
 
     
-    if (isDefined(self.langLEN) && self.langLEN == 0) 
+    map_disp = get_map_display_name(current_map);
+    switch (round_result)
     {
-        switch (round_result)
-        {
-            case 3: 
-                self iPrintlnBold("^3¡PRIMER RECORD!");
-                self iPrintlnBold("^7Ronda: ^2" + round_reached + " ^7en " + get_map_display_name(current_map));
-                break;
-
-            case 2: 
-                self iPrintlnBold("^3¡NUEVO RECORD PERSONAL!");
-                self iPrintlnBold("^7Ronda: ^2" + round_reached + " ^7en " + get_map_display_name(current_map));
-                break;
-
-            case 1: 
-                self iPrintlnBold("^2¡RONDA IGUALADA!");
-                self iPrintlnBold("^7Ronda: ^2" + round_reached + " ^7en " + get_map_display_name(current_map) + " ^7(igual que tu record)");
-                break;
-
-            case 0: 
-                self iPrintlnBold("^1Ronda no superada");
-                self iPrintlnBold("^7Ronda: ^8" + round_reached + " ^7en " + get_map_display_name(current_map) + " ^7(record no actualizado)");
-                break;
-
-            default:
-                self iPrintlnBold("^7Ronda: ^2" + round_reached);
+        case 3:
+            self iPrintlnBold(scripts\zm\lang\lang::tr("topround_first_record", self));
+            self iPrintlnBold(scripts\zm\lang\lang::tr2("topround_round_in_map", round_reached, map_disp, self));
             break;
-        }
-    }
-    else 
-    {
-        switch (round_result)
-        {
-            case 3: 
-                self iPrintlnBold("^3FIRST RECORD!");
-                self iPrintlnBold("^7Round: ^2" + round_reached + " ^7in " + get_map_display_name(current_map));
-                break;
 
-            case 2: 
-                self iPrintlnBold("^3NEW PERSONAL RECORD!");
-                self iPrintlnBold("^7Round: ^2" + round_reached + " ^7in " + get_map_display_name(current_map));
-                break;
+        case 2:
+            self iPrintlnBold(scripts\zm\lang\lang::tr("topround_new_record", self));
+            self iPrintlnBold(scripts\zm\lang\lang::tr2("topround_round_in_map", round_reached, map_disp, self));
+            break;
 
-            case 1: 
-                self iPrintlnBold("^2ROUND TIED!");
-                self iPrintlnBold("^7Round: ^2" + round_reached + " ^7in " + get_map_display_name(current_map) + " ^7(equal to your record)");
-                break;
+        case 1:
+            self iPrintlnBold(scripts\zm\lang\lang::tr("topround_tied", self));
+            self iPrintlnBold(scripts\zm\lang\lang::tr2("topround_tied_detail", round_reached, map_disp, self));
+            break;
 
-            case 0: 
-                self iPrintlnBold("^1Round not beaten");
-                self iPrintlnBold("^7Round: ^8" + round_reached + " ^7in " + get_map_display_name(current_map) + " ^7(record not updated)");
-                break;
+        case 0:
+            self iPrintlnBold(scripts\zm\lang\lang::tr("topround_not_beaten", self));
+            self iPrintlnBold(scripts\zm\lang\lang::tr2("topround_not_beaten_detail", round_reached, map_disp, self));
+            break;
 
-            default:
-                self iPrintlnBold("^7Round: ^2" + round_reached);
-                break;
-        }
+        default:
+            self iPrintlnBold(scripts\zm\lang\lang::tr1("topround_round_only", round_reached, self));
+            break;
     }
 }
 
@@ -215,21 +185,6 @@ collect_game_stats()
 
     wait 0.5;
     self notify("stats_collected");
-}
-
-
-get_map_display_name(map_code)
-{
-    switch (map_code)
-    {
-        case "tomb": return "Origins";
-        case "transit": return "Transit";
-        case "processing": return "Buried";
-        case "prison": return "Mob of the Dead";
-        case "nuked": return "Nuketown";
-        case "highrise": return "Die Rise";
-        default: return map_code;
-    }
 }
 
 

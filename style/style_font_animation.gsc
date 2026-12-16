@@ -407,32 +407,11 @@ get_font_animation_name(animation_index, lang_index)
 {
     if (!isDefined(animation_index))
         animation_index = 0;
-
     if (!isDefined(lang_index))
-        lang_index = 0; 
-
-    animation_name = level.font_animations[animation_index];
-
-    if (lang_index == 0) 
-    {
-        return animation_name;
-    }
-    else 
-    {
-        
-        switch(animation_index)
-        {
-            case 0: return "No Animation";
-            case 1: return "Bounce";
-            case 2: return "Sweep";
-            case 3: return "Fade";
-            case 4: return "Scale";
-            case 5: return "Rotate";
-            case 6: return "Pulse";
-            case 7: return "Wave";
-            default: return animation_name;
-        }
-    }
+        lang_index = 0;
+    if (animation_index >= 0 && animation_index <= 7)
+        return scripts\zm\lang\lang::tr_lang("st_fontanim_" + animation_index, lang_index);
+    return level.font_animations[animation_index];
 }
 
 
